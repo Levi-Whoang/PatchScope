@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from openai import APIConnectionError, APITimeoutError, OpenAI, RateLimitError
+from openai import APIConnectionError, APITimeoutError, BadRequestError, OpenAI, RateLimitError
 
 from app.exceptions import InvalidArgumentError
 
@@ -136,17 +136,20 @@ class OpenAILLMClient:
             LLMResponse: 包含原始文本、解析后字典与真实 Token 用量的响应对象
         """
         last_error: Exception | None = None
+        use_json_mode = True
         for attempt in range(self.max_retries + 1):
             try:
-                completion = self._client.chat.completions.create(
-                    model=self.model,
-                    messages=[
+                req_kwargs: dict[str, Any] = {
+                    "model": self.model,
+                    "messages": [
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt},
                     ],
-                    temperature=temperature,
-                    response_format={"type": "json_object"},
-                )
+                    "temperature": temperature,
+                }
+                if use_json_mode:
+                    req_kwargs["response_format"] = {"type": "json_object"}
+                completion = self._client.chat.completions.create(**req_kwargs)
                 content = completion.choices[0].message.content or ""
                 usage = completion.usage
                 prompt_tok = int(usage.prompt_tokens) if usage and usage.prompt_tokens else 0
@@ -160,6 +163,12 @@ class OpenAILLMClient:
                     completion_tokens=comp_tok,
                     model=self.model,
                 )
+            except BadRequestError:
+                # 兼容部分本地模型（如旧版 Ollama/小模型）不支持 response_format 参数的情况，自动降级重试
+                if use_json_mode:
+                    use_json_mode = False
+                    continue
+                raise
             except (RateLimitError, APITimeoutError, APIConnectionError) as exc:
                 last_error = exc
                 if attempt < self.max_retries:

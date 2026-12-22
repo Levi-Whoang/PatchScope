@@ -98,9 +98,7 @@ RECEIVER_TO_CLASS: dict[str, str] = {
 
 def _module_of(rel_path: str) -> str:
     """将相对路径转为点分模块名。"""
-    p = rel_path[:-3] if rel_path.endswith(".py") else rel_path
-    if p.endswith("/__init__"):
-        p = p[: -len("/__init__")]
+    p = rel_path.removesuffix(".py").removesuffix("/__init__")
     return p.replace("/", ".")
 
 
@@ -165,12 +163,15 @@ def find_independent_ground_truth(
                 src_mod = _resolve_from_module(rel, node)
                 for alias in node.names:
                     bound = alias.asname or alias.name
-                    if kind in ("function", "class") and alias.name == short:
+                    if (
+                        kind in ("function", "class")
+                        and alias.name == short
+                        and (src_mod == def_mod or def_mod.startswith(f"{src_mod}."))
+                    ):
                         # 兼容从定义模块或包 __init__.py 转发导入
-                        if src_mod == def_mod or def_mod.startswith(f"{src_mod}."):
-                            imported_sym_aliases.add(bound)
-                            ref_files.add(rel)
-                            evidences.append(f"{rel}:{node.lineno} import {alias.name}")
+                        imported_sym_aliases.add(bound)
+                        ref_files.add(rel)
+                        evidences.append(f"{rel}:{node.lineno} import {alias.name}")
                     # 处理 `from fastapi_users import exceptions` / `from fastapi_users import jwt`
                     if f"{src_mod}.{alias.name}" == def_mod or (src_mod == "" and alias.name == def_mod):
                         imported_mod_aliases.add(bound)
@@ -197,15 +198,17 @@ def find_independent_ground_truth(
         else:
             # 类方法引用：检查 `self.<meth>`（同文件）以及 `<typed_receiver>.<meth>`（跨文件）
             for node in ast.walk(tree):
-                if isinstance(node, ast.Attribute) and node.attr == short:
-                    if isinstance(node.value, ast.Name):
-                        recv = node.value.id
-                        if rel == def_rel and recv in ("self", "cls"):
-                            ref_files.add(rel)
-                            evidences.append(f"{rel}:{node.lineno} {recv}.{short}")
-                        elif RECEIVER_TO_CLASS.get(recv) == owner_cls:
-                            ref_files.add(rel)
-                            evidences.append(f"{rel}:{node.lineno} {recv}.{short}")
+                if (
+                    isinstance(node, ast.Attribute)
+                    and node.attr == short
+                    and isinstance(node.value, ast.Name)
+                ):
+                    recv = node.value.id
+                    if (rel == def_rel and recv in ("self", "cls")) or RECEIVER_TO_CLASS.get(
+                        recv
+                    ) == owner_cls:
+                        ref_files.add(rel)
+                        evidences.append(f"{rel}:{node.lineno} {recv}.{short}")
 
     return sorted(ref_files), evidences[:8]
 
