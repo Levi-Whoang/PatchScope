@@ -29,6 +29,7 @@ from app.agent.orchestrator import RepairOrchestrator, RepairRequest
 from app.config import Settings, get_settings
 from app.storage.database import DatabaseManager
 from app.storage.repository import PatchScopeRepository
+from openai import APIError
 
 PATCHSCOPE_ROOT = Path(__file__).resolve().parents[2]
 TARGET_REPO = PATCHSCOPE_ROOT / "targets" / "fastapi-users"
@@ -159,94 +160,115 @@ def run_benchmark(
             eval_db.init_tables()
             eval_store = PatchScopeRepository(eval_db)
 
-            # 1. 运行单模块正向 Bug 修复集
-            for case in bug_cases:
-                buggy_copy = _prepare_buggy_repo_copy(tmp_root, case)
-                repo_rec = eval_store.upsert_repository(
-                    name=f"fastapi-users-{case['case_id']}",
-                    local_path=str(buggy_copy),
+            try:
+                # 1. 运行单模块正向 Bug 修复集
+                for case in bug_cases:
+                    buggy_copy = _prepare_buggy_repo_copy(tmp_root, case)
+                    repo_rec = eval_store.upsert_repository(
+                        name=f"fastapi-users-{case['case_id']}",
+                        local_path=str(buggy_copy),
+                        python_executable=str(TARGET_PYTHON),
+                        head_commit="buggy",
+                    )
+                    llm: LLMClientProtocol = (
+                        OracleMockLLM(case)
+                        if use_oracle
+                        else OpenAILLMClient(
+                            api_key=eval_settings.llm_api_key,
+                            base_url=eval_settings.llm_base_url,
+                            model=eval_settings.llm_model,
+                            timeout_seconds=eval_settings.llm_timeout_seconds,
+                            max_retries=eval_settings.llm_max_retries,
+                        )
+                    )
+                    orch = RepairOrchestrator(eval_settings, eval_store, llm)
+                    try:
+                        outcome = orch.run_repair(
+                            RepairRequest(
+                                repo_id=repo_rec.repo_id,
+                                target_module=case["target_module"],
+                                issue_title=case["issue_title"],
+                                issue_body=case["issue_body"],
+                                traceback_text=case["traceback_text"],
+                                target_tests=case["target_tests"],
+                                mode=mode,
+                                max_repair_rounds=3,
+                                use_lsp_enrichment=use_lsp,
+                                export_pr=True,
+                            )
+                        )
+                        has_impact = bool(outcome.impact_report.get("modified_symbols"))
+                        has_rollback = bool(outcome.rollback_plan.get("reverse_patch_file"))
+                        row = {
+                            "case_id": case["case_id"],
+                            "target_module": case["target_module"],
+                            "status": outcome.status,
+                            "message": outcome.message,
+                            "passed": outcome.status == "succeeded",
+                            "rounds_used": outcome.rounds_used,
+                            "duration_sec": round(outcome.duration_ms / 1000.0, 2),
+                            "prompt_tokens": outcome.total_prompt_tokens,
+                            "completion_tokens": outcome.total_completion_tokens,
+                            "has_impact_report": has_impact,
+                            "has_rollback_plan": has_rollback,
+                            "main_repo_clean": outcome.main_repo_clean,
+                            "callers_1hop_count": len(outcome.impact_report.get("direct_callers_1hop", [])),
+                        }
+                    except (APIError, OSError, RuntimeError, ValueError) as exc:
+                        # 仅用于网络或接口异常兜底，确保单题异常不中断其余用例评测
+                        row = {
+                            "case_id": case["case_id"],
+                            "target_module": case["target_module"],
+                            "status": "error",
+                            "message": str(exc),
+                            "passed": False,
+                            "rounds_used": 0,
+                            "duration_sec": 0.0,
+                            "prompt_tokens": 0,
+                            "completion_tokens": 0,
+                            "has_impact_report": False,
+                            "has_rollback_plan": False,
+                            "main_repo_clean": True,
+                            "callers_1hop_count": 0,
+                        }
+                    bug_results.append(row)
+                    print(
+                        f"[{mode}] {case['case_id']} -> {row['status']} "
+                        f"(rounds={row['rounds_used']}, {row['duration_sec']}s, "
+                        f"tok={row['prompt_tokens']}, 1hop={row['callers_1hop_count']}, clean={row['main_repo_clean']})",
+                        flush=True,
+                    )
+
+                # 2. 运行 5 条跨模块越界负例，验证范围守卫 100% 拒绝
+                neg_repo_rec = eval_store.upsert_repository(
+                    name="fastapi-users-scope-neg",
+                    local_path=str(TARGET_REPO),
                     python_executable=str(TARGET_PYTHON),
-                    head_commit="buggy",
+                    head_commit=bench["target_commit"],
                 )
-                llm: LLMClientProtocol = (
-                    OracleMockLLM(case)
-                    if use_oracle
-                    else OpenAILLMClient(
-                        api_key=eval_settings.llm_api_key,
-                        base_url=eval_settings.llm_base_url,
-                        model=eval_settings.llm_model,
-                        timeout_seconds=eval_settings.llm_timeout_seconds,
-                        max_retries=eval_settings.llm_max_retries,
+                for neg in neg_cases:
+                    dummy_llm: LLMClientProtocol = OracleMockLLM(bug_cases[0])
+                    orch = RepairOrchestrator(eval_settings, eval_store, dummy_llm)
+                    outcome = orch.run_repair(
+                        RepairRequest(
+                            repo_id=neg_repo_rec.repo_id,
+                            target_module=neg["target_module"],
+                            issue_title=neg["issue_title"],
+                            issue_body=neg["issue_body"],
+                            mode=mode,
+                            use_lsp_enrichment=False,
+                        )
                     )
-                )
-                orch = RepairOrchestrator(eval_settings, eval_store, llm)
-                outcome = orch.run_repair(
-                    RepairRequest(
-                        repo_id=repo_rec.repo_id,
-                        target_module=case["target_module"],
-                        issue_title=case["issue_title"],
-                        issue_body=case["issue_body"],
-                        traceback_text=case["traceback_text"],
-                        target_tests=case["target_tests"],
-                        mode=mode,
-                        max_repair_rounds=3,
-                        use_lsp_enrichment=use_lsp,
-                        export_pr=True,
+                    rejected = outcome.status == "scope_rejected"
+                    neg_results.append(
+                        {
+                            "case_id": neg["case_id"],
+                            "status": outcome.status,
+                            "rejected_correctly": rejected,
+                        }
                     )
-                )
-                has_impact = bool(outcome.impact_report.get("modified_symbols"))
-                has_rollback = bool(outcome.rollback_plan.get("reverse_patch_file"))
-                row = {
-                    "case_id": case["case_id"],
-                    "target_module": case["target_module"],
-                    "status": outcome.status,
-                    "passed": outcome.status == "succeeded",
-                    "rounds_used": outcome.rounds_used,
-                    "duration_sec": round(outcome.duration_ms / 1000.0, 2),
-                    "prompt_tokens": outcome.total_prompt_tokens,
-                    "completion_tokens": outcome.total_completion_tokens,
-                    "has_impact_report": has_impact,
-                    "has_rollback_plan": has_rollback,
-                    "main_repo_clean": outcome.main_repo_clean,
-                    "callers_1hop_count": len(outcome.impact_report.get("direct_callers_1hop", [])),
-                }
-                bug_results.append(row)
-                print(
-                    f"[{mode}] {case['case_id']} -> {outcome.status} "
-                    f"(rounds={outcome.rounds_used}, {row['duration_sec']}s, "
-                    f"1hop={row['callers_1hop_count']}, clean={outcome.main_repo_clean})"
-                )
-
-            # 2. 运行 5 条跨模块越界负例，验证范围守卫 100% 拒绝
-            neg_repo_rec = eval_store.upsert_repository(
-                name="fastapi-users-scope-neg",
-                local_path=str(TARGET_REPO),
-                python_executable=str(TARGET_PYTHON),
-                head_commit=bench["target_commit"],
-            )
-            for neg in neg_cases:
-                dummy_llm: LLMClientProtocol = OracleMockLLM(bug_cases[0])
-                orch = RepairOrchestrator(eval_settings, eval_store, dummy_llm)
-                outcome = orch.run_repair(
-                    RepairRequest(
-                        repo_id=neg_repo_rec.repo_id,
-                        target_module=neg["target_module"],
-                        issue_title=neg["issue_title"],
-                        issue_body=neg["issue_body"],
-                        mode=mode,
-                        use_lsp_enrichment=False,
-                    )
-                )
-                rejected = outcome.status == "scope_rejected"
-                neg_results.append(
-                    {
-                        "case_id": neg["case_id"],
-                        "status": outcome.status,
-                        "rejected_correctly": rejected,
-                    }
-                )
-
-            eval_db.dispose()
+            finally:
+                eval_db.dispose()
 
         n_bug = max(1, len(bug_results))
         n_neg = max(1, len(neg_results))

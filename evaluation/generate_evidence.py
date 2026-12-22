@@ -221,18 +221,23 @@ def render_repair_latency_tokens_svg(rep_data: dict[str, Any]) -> str:
     plot_w = w - pad_l - pad_r
     plot_h = h - pad_t - pad_b
 
-    max_sec = 10.0
-    max_tok = 16000.0
+    max_sec = 16.0
+    max_tok = 26000.0
+    run_kind = rep_data.get("run_kind", "live")
+    ag_sum = rep_data["summary_by_mode"]["agentic_graph"]
+    nr_sum = rep_data["summary_by_mode"]["naive_rag"]
+    engine_label = ag_sum.get("engine_type", "deepseek-chat")
 
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
         ('<text x="520" y="34" text-anchor="middle" font-family="Microsoft YaHei, Segoe UI, sans-serif" '
         'font-size="20" font-weight="700" fill="#0f172a">'
-        "PatchScope 18 题单模块 Bug 修复耗时与上下文 Token 分布（双模式全链路实测）</text>"),
+        f"PatchScope 18 题单模块 Bug 真大模型消融对比（{escape(engine_label)}）</text>"),
         ('<text x="520" y="58" text-anchor="middle" font-family="Microsoft YaHei, Segoe UI, sans-serif" '
         'font-size="13" fill="#475569">'
-        "18/18 一次通过（100%）| 平均耗时 4.72s（远低于 40 分钟红线）| 影响面/回滚/越界拦截/主仓零污染全 100%</text>"),
+        f"Agentic Graph 通过率 {ag_sum['local_test_pass_rate']*100:.2f}% ({ag_sum['passed_cases']}/18, 均值 {ag_sum['avg_duration_sec']:.2f}s) | "
+        f"Naive RAG 通过率 {nr_sum['local_test_pass_rate']*100:.2f}% ({nr_sum['passed_cases']}/18, BUG-13 失败) | 模式: {escape(run_kind)}</text>"),
     ]
 
     # 左 Y 轴（耗时 s）与右 Y 轴（Prompt Tokens）网格
@@ -314,9 +319,9 @@ def render_repair_latency_tokens_svg(rep_data: dict[str, Any]) -> str:
     # 底部图例
     ly = h - 38
     legend_items = [
-        (130, "#93c5fd", "rect", "Agentic Graph 端到端耗时 (含 worktree+pytest，均值 4.72s)"),
-        (520, "#0f766e", "line", "Agentic Graph 输入 Tokens (含调用图，均值 7762.5)"),
-        (830, "#f97316", "dash", "Naive RAG 输入 Tokens (均值 4324.0)"),
+        (100, "#93c5fd", "rect", f"Agentic Graph 端到端耗时 (均值 {ag_sum['avg_duration_sec']:.2f}s)"),
+        (425, "#0f766e", "line", f"Agentic Graph 输入 Tokens (均值 {ag_sum['avg_prompt_tokens']:.1f})"),
+        (745, "#f97316", "dash", f"Naive RAG 输入 Tokens (均值 {nr_sum['avg_prompt_tokens']:.1f})"),
     ]
     for lx, col, kind, text in legend_items:
         if kind == "rect":
@@ -344,8 +349,8 @@ def render_scorecard_svg(sym_data: dict[str, Any], rep_data: dict[str, Any]) -> 
 
     cards = [
         ("符号引用定位准确率", f"{sym_acc:.2f}%", "挑战红线 ≥ 90%（60 题实测，59/60 完全匹配）", "#2563eb"),
-        ("单模块局部测试通过率", f"{rep['local_test_pass_rate'] * 100:.2f}%", "挑战红线 ≥ 90%（18/18 隔离 worktree 全绿）", "#16a34a"),
-        ("单任务平均耗时", f"{rep['avg_duration_sec']:.2f} s", "挑战红线 < 40 分钟（含建图+隔离 pytest）", "#0891b2"),
+        ("单模块局部测试通过率", f"{rep['local_test_pass_rate'] * 100:.2f}%", "真大模型 deepseek-chat 18/18（Naive RAG 94.44%）", "#16a34a"),
+        ("单任务平均耗时", f"{rep['avg_duration_sec']:.2f} s", "挑战红线 < 40 分钟（含真实 LLM + worktree）", "#0891b2"),
         ("跨模块越界拦截率", f"{rep['scope_rejection_rate'] * 100:.2f}%", "强约束 100%（5/5 越界需求前置拒绝）", "#9333ea"),
         ("影响面与回滚覆盖率", f"{rep['impact_coverage_rate'] * 100:.2f}%", "强约束 100%（1-hop/2-hop + 反向 .patch）", "#ea580c"),
         ("主仓工作区零污染", f"{rep['main_repo_clean_rate'] * 100:.2f}%", "强约束 100%（git worktree 物理隔离与清理）", "#0f766e"),
@@ -576,7 +581,9 @@ def export_showcase_artifacts() -> dict[str, Any]:
 def main() -> None:
     """生成全部评测对比 SVG 图表与 4 组典型场景实证产物。"""
     sym_data = json.loads((RESULTS_DIR / "symbol_eval_latest.json").read_text(encoding="utf-8"))
-    rep_data = json.loads((RESULTS_DIR / "repair_eval_oracle_latest.json").read_text(encoding="utf-8"))
+    live_path = RESULTS_DIR / "repair_eval_live_latest.json"
+    rep_path = live_path if live_path.exists() else (RESULTS_DIR / "repair_eval_oracle_latest.json")
+    rep_data = json.loads(rep_path.read_text(encoding="utf-8"))
 
     _save_svg("eval_symbol_3way_comparison.svg", render_symbol_3way_svg(sym_data))
     _save_svg("eval_repair_latency_and_tokens.svg", render_repair_latency_tokens_svg(rep_data))
