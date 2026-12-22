@@ -24,9 +24,14 @@ htmlcov/
 # Environment & local data
 .env
 .env.local
+.patchscope_data/
 *.db
 *.sqlite
 *.sqlite3
+
+# Frontend
+node_modules/
+frontend/dist/
 
 # IDE & OS
 .vscode/
