@@ -55,6 +55,7 @@ class AppRuntimeState:
         repository: PatchScopeRepository,
         llm_client_factory: Any = None,
     ) -> None:
+        """初始化 FastAPI 运行时状态容器。"""
         self.settings = settings
         self.repository = repository
         self.llm_client_factory = llm_client_factory
@@ -386,7 +387,10 @@ def create_api_router() -> APIRouter:
         ready_evt = threading.Event()
 
         def _worker() -> None:
+            """后台异步执行单模块修复并将实时事件写入 SSE 队列。"""
+
             def _on_event(evt_type: str, data: dict[str, Any]) -> None:
+                """将单条状态事件压入对应任务的内存事件队列。"""
                 evt_queue.put({"event": evt_type, "data": data})
 
             try:
@@ -490,6 +494,7 @@ def create_api_router() -> APIRouter:
         q = st.event_queues.get(task_id)
 
         async def _event_gen():
+            """异步生成器：按标准 SSE 格式输出实时任务事件或历史 Span 回放。"""
             if q is not None:
                 while True:
                     try:

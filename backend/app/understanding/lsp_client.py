@@ -249,7 +249,17 @@ class StdioLspClient:
         )
         if resp is None:
             return []
-        return self._parse_locations(resp.get("result"))
+        locations = self._parse_locations(resp.get("result"))
+        if not include_declaration:
+            # 兜底修复 jedi-language-server 忽略 includeDeclaration=False 的上游缺陷：
+            # 显式剔除位于查询定义自身行上的声明位置，只保留真正的外部/内部引用点
+            norm_rel = rel_path.replace("\\", "/")
+            locations = [
+                loc
+                for loc in locations
+                if not (loc.file_path == norm_rel and loc.line == line)
+            ]
+        return locations
 
     def close(self) -> None:
         """优雅关闭语言服务器并释放全部管道与等待句柄。

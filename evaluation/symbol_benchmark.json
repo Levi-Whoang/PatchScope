@@ -1,0 +1,1185 @@
+{
+  "benchmark_name": "patchscope-fastapi-users-symbol-v1.0",
+  "ground_truth_method": "independent_python_ast_static_oracle",
+  "target_repo": "fastapi-users/fastapi-users",
+  "target_commit": "e9c57ff7ff2fd385bb0f6f795b524e9736b64290",
+  "total_cases": 60,
+  "scope_note": "独立 Python AST 语义分析提取 fastapi_users/ 业务目录内的真实引用文件集合（不含 tests/ 与 docs/）",
+  "cases": [
+    {
+      "case_id": "SYM-001",
+      "file_path": "fastapi_users/jwt.py",
+      "qualname": "generate_jwt",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 17,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/authentication/strategy/jwt.py",
+        "fastapi_users/manager.py",
+        "fastapi_users/router/oauth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/strategy/jwt.py:10 import generate_jwt",
+        "fastapi_users/authentication/strategy/jwt.py:67 use generate_jwt",
+        "fastapi_users/manager.py:10 import generate_jwt",
+        "fastapi_users/manager.py:299 use generate_jwt",
+        "fastapi_users/manager.py:379 use generate_jwt",
+        "fastapi_users/router/oauth.py:13 import generate_jwt",
+        "fastapi_users/router/oauth.py:30 use generate_jwt"
+      ]
+    },
+    {
+      "case_id": "SYM-002",
+      "file_path": "fastapi_users/jwt.py",
+      "qualname": "decode_jwt",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 30,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/authentication/strategy/jwt.py",
+        "fastapi_users/manager.py",
+        "fastapi_users/router/oauth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/strategy/jwt.py:10 import decode_jwt",
+        "fastapi_users/authentication/strategy/jwt.py:50 use decode_jwt",
+        "fastapi_users/manager.py:10 import decode_jwt",
+        "fastapi_users/manager.py:322 use decode_jwt",
+        "fastapi_users/manager.py:404 use decode_jwt",
+        "fastapi_users/router/oauth.py:13 import decode_jwt",
+        "fastapi_users/router/oauth.py:150 use decode_jwt",
+        "fastapi_users/router/oauth.py:334 use decode_jwt"
+      ]
+    },
+    {
+      "case_id": "SYM-003",
+      "file_path": "fastapi_users/jwt.py",
+      "qualname": "_get_secret_value",
+      "kind": "function",
+      "category": "internal_func",
+      "def_line": 11,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/jwt.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/jwt.py:27 internal _get_secret_value",
+        "fastapi_users/jwt.py:38 internal _get_secret_value"
+      ]
+    },
+    {
+      "case_id": "SYM-004",
+      "file_path": "fastapi_users/router/auth.py",
+      "qualname": "get_auth_router",
+      "kind": "function",
+      "category": "router_factory",
+      "def_line": 11,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/fastapi_users.py",
+        "fastapi_users/router/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/fastapi_users.py:10 import get_auth_router",
+        "fastapi_users/fastapi_users.py:91 use get_auth_router",
+        "fastapi_users/router/__init__.py:1 import get_auth_router"
+      ]
+    },
+    {
+      "case_id": "SYM-005",
+      "file_path": "fastapi_users/router/register.py",
+      "qualname": "get_register_router",
+      "kind": "function",
+      "category": "router_factory",
+      "def_line": 8,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/fastapi_users.py",
+        "fastapi_users/router/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/fastapi_users.py:10 import get_register_router",
+        "fastapi_users/fastapi_users.py:63 use get_register_router",
+        "fastapi_users/router/__init__.py:3 import get_register_router"
+      ]
+    },
+    {
+      "case_id": "SYM-006",
+      "file_path": "fastapi_users/router/reset.py",
+      "qualname": "get_reset_password_router",
+      "kind": "function",
+      "category": "router_factory",
+      "def_line": 35,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/fastapi_users.py",
+        "fastapi_users/router/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/fastapi_users.py:10 import get_reset_password_router",
+        "fastapi_users/fastapi_users.py:77 use get_reset_password_router",
+        "fastapi_users/router/__init__.py:4 import get_reset_password_router"
+      ]
+    },
+    {
+      "case_id": "SYM-007",
+      "file_path": "fastapi_users/router/verify.py",
+      "qualname": "get_verify_router",
+      "kind": "function",
+      "category": "router_factory",
+      "def_line": 9,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/fastapi_users.py",
+        "fastapi_users/router/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/fastapi_users.py:10 import get_verify_router",
+        "fastapi_users/fastapi_users.py:73 use get_verify_router",
+        "fastapi_users/router/__init__.py:6 import get_verify_router"
+      ]
+    },
+    {
+      "case_id": "SYM-008",
+      "file_path": "fastapi_users/router/users.py",
+      "qualname": "get_users_router",
+      "kind": "function",
+      "category": "router_factory",
+      "def_line": 9,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/fastapi_users.py",
+        "fastapi_users/router/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/fastapi_users.py:10 import get_users_router",
+        "fastapi_users/fastapi_users.py:217 use get_users_router",
+        "fastapi_users/router/__init__.py:5 import get_users_router"
+      ]
+    },
+    {
+      "case_id": "SYM-009",
+      "file_path": "fastapi_users/router/oauth.py",
+      "qualname": "get_oauth_router",
+      "kind": "function",
+      "category": "router_factory",
+      "def_line": 37,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/fastapi_users.py",
+        "fastapi_users/router/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/fastapi_users.py:21 import get_oauth_router",
+        "fastapi_users/fastapi_users.py:137 use get_oauth_router",
+        "fastapi_users/router/__init__.py:18 import get_oauth_router"
+      ]
+    },
+    {
+      "case_id": "SYM-010",
+      "file_path": "fastapi_users/router/oauth.py",
+      "qualname": "get_oauth_associate_router",
+      "kind": "function",
+      "category": "router_factory",
+      "def_line": 216,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/fastapi_users.py",
+        "fastapi_users/router/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/fastapi_users.py:21 import get_oauth_associate_router",
+        "fastapi_users/fastapi_users.py:187 use get_oauth_associate_router",
+        "fastapi_users/router/__init__.py:18 import get_oauth_associate_router"
+      ]
+    },
+    {
+      "case_id": "SYM-011",
+      "file_path": "fastapi_users/router/oauth.py",
+      "qualname": "generate_state_token",
+      "kind": "function",
+      "category": "internal_func",
+      "def_line": 26,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/router/oauth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/oauth.py:83 internal generate_state_token",
+        "fastapi_users/router/oauth.py:270 internal generate_state_token"
+      ]
+    },
+    {
+      "case_id": "SYM-012",
+      "file_path": "fastapi_users/router/oauth.py",
+      "qualname": "generate_csrf_token",
+      "kind": "function",
+      "category": "internal_func",
+      "def_line": 33,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/router/oauth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/oauth.py:81 internal generate_csrf_token",
+        "fastapi_users/router/oauth.py:268 internal generate_csrf_token"
+      ]
+    },
+    {
+      "case_id": "SYM-013",
+      "file_path": "fastapi_users/authentication/authenticator.py",
+      "qualname": "name_to_variable_name",
+      "kind": "function",
+      "category": "internal_func",
+      "def_line": 19,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/authentication/authenticator.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/authenticator.py:28 internal name_to_variable_name",
+        "fastapi_users/authentication/authenticator.py:170 internal name_to_variable_name",
+        "fastapi_users/authentication/authenticator.py:216 internal name_to_variable_name"
+      ]
+    },
+    {
+      "case_id": "SYM-014",
+      "file_path": "fastapi_users/authentication/authenticator.py",
+      "qualname": "name_to_strategy_variable_name",
+      "kind": "function",
+      "category": "internal_func",
+      "def_line": 26,
+      "def_col": 5,
+      "expected_ref_files": [
+        "fastapi_users/authentication/authenticator.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/authenticator.py:172 internal name_to_strategy_variable_name",
+        "fastapi_users/authentication/authenticator.py:221 internal name_to_strategy_variable_name"
+      ]
+    },
+    {
+      "case_id": "SYM-015",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 18,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/__init__.py",
+        "fastapi_users/authentication/authenticator.py",
+        "fastapi_users/authentication/strategy/base.py",
+        "fastapi_users/authentication/strategy/db/strategy.py",
+        "fastapi_users/authentication/strategy/jwt.py",
+        "fastapi_users/authentication/strategy/redis.py",
+        "fastapi_users/manager.py",
+        "fastapi_users/router/auth.py",
+        "fastapi_users/router/oauth.py",
+        "fastapi_users/router/register.py",
+        "fastapi_users/router/reset.py",
+        "fastapi_users/router/users.py",
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/__init__.py:8 import BaseUserManager",
+        "fastapi_users/authentication/authenticator.py:12 import BaseUserManager",
+        "fastapi_users/authentication/authenticator.py:156 use BaseUserManager",
+        "fastapi_users/authentication/strategy/base.py:4 import BaseUserManager",
+        "fastapi_users/authentication/strategy/base.py:13 use BaseUserManager",
+        "fastapi_users/authentication/strategy/db/strategy.py:9 import BaseUserManager",
+        "fastapi_users/authentication/strategy/db/strategy.py:22 use BaseUserManager",
+        "fastapi_users/authentication/strategy/jwt.py:11 import BaseUserManager"
+      ]
+    },
+    {
+      "case_id": "SYM-016",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "UUIDIDMixin",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 687,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/__init__.py:8 import UUIDIDMixin"
+      ]
+    },
+    {
+      "case_id": "SYM-017",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "IntegerIDMixin",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 701,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/__init__.py:8 import IntegerIDMixin"
+      ]
+    },
+    {
+      "case_id": "SYM-018",
+      "file_path": "fastapi_users/fastapi_users.py",
+      "qualname": "FastAPIUsers",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 31,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/__init__.py:7 import FastAPIUsers"
+      ]
+    },
+    {
+      "case_id": "SYM-019",
+      "file_path": "fastapi_users/authentication/authenticator.py",
+      "qualname": "Authenticator",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 40,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/__init__.py",
+        "fastapi_users/fastapi_users.py",
+        "fastapi_users/router/auth.py",
+        "fastapi_users/router/oauth.py",
+        "fastapi_users/router/users.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/__init__.py:1 import Authenticator",
+        "fastapi_users/fastapi_users.py:7 import Authenticator",
+        "fastapi_users/fastapi_users.py:43 use Authenticator",
+        "fastapi_users/fastapi_users.py:50 use Authenticator",
+        "fastapi_users/router/auth.py:5 import Authenticator",
+        "fastapi_users/router/auth.py:14 use Authenticator",
+        "fastapi_users/router/oauth.py:11 import Authenticator",
+        "fastapi_users/router/oauth.py:218 use Authenticator"
+      ]
+    },
+    {
+      "case_id": "SYM-020",
+      "file_path": "fastapi_users/authentication/backend.py",
+      "qualname": "AuthenticationBackend",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 17,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/__init__.py",
+        "fastapi_users/authentication/authenticator.py",
+        "fastapi_users/fastapi_users.py",
+        "fastapi_users/router/auth.py",
+        "fastapi_users/router/oauth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/__init__.py:2 import AuthenticationBackend",
+        "fastapi_users/authentication/authenticator.py:10 import AuthenticationBackend",
+        "fastapi_users/authentication/authenticator.py:36 use AuthenticationBackend",
+        "fastapi_users/authentication/authenticator.py:52 use AuthenticationBackend",
+        "fastapi_users/authentication/authenticator.py:165 use AuthenticationBackend",
+        "fastapi_users/authentication/authenticator.py:56 use AuthenticationBackend",
+        "fastapi_users/fastapi_users.py:7 import AuthenticationBackend",
+        "fastapi_users/fastapi_users.py:81 use AuthenticationBackend"
+      ]
+    },
+    {
+      "case_id": "SYM-021",
+      "file_path": "fastapi_users/authentication/strategy/base.py",
+      "qualname": "Strategy",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 11,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/__init__.py",
+        "fastapi_users/authentication/authenticator.py",
+        "fastapi_users/authentication/backend.py",
+        "fastapi_users/authentication/strategy/__init__.py",
+        "fastapi_users/authentication/strategy/db/strategy.py",
+        "fastapi_users/authentication/strategy/jwt.py",
+        "fastapi_users/authentication/strategy/redis.py",
+        "fastapi_users/router/auth.py",
+        "fastapi_users/router/oauth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/__init__.py:3 import Strategy",
+        "fastapi_users/authentication/authenticator.py:11 import Strategy",
+        "fastapi_users/authentication/authenticator.py:171 use Strategy",
+        "fastapi_users/authentication/backend.py:6 import Strategy",
+        "fastapi_users/authentication/backend.py:43 use Strategy",
+        "fastapi_users/authentication/backend.py:49 use Strategy",
+        "fastapi_users/authentication/backend.py:36 use Strategy",
+        "fastapi_users/authentication/strategy/__init__.py:1 import Strategy"
+      ]
+    },
+    {
+      "case_id": "SYM-022",
+      "file_path": "fastapi_users/authentication/strategy/jwt.py",
+      "qualname": "JWTStrategy",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 20,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/__init__.py",
+        "fastapi_users/authentication/strategy/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/__init__.py:3 import JWTStrategy",
+        "fastapi_users/authentication/strategy/__init__.py:11 import JWTStrategy"
+      ]
+    },
+    {
+      "case_id": "SYM-023",
+      "file_path": "fastapi_users/authentication/strategy/redis.py",
+      "qualname": "RedisStrategy",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 11,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/__init__.py",
+        "fastapi_users/authentication/strategy/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/__init__.py:6 import RedisStrategy",
+        "fastapi_users/authentication/strategy/__init__.py:14 import RedisStrategy"
+      ]
+    },
+    {
+      "case_id": "SYM-024",
+      "file_path": "fastapi_users/authentication/strategy/db/strategy.py",
+      "qualname": "DatabaseStrategy",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 12,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/strategy/__init__.py",
+        "fastapi_users/authentication/strategy/db/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/strategy/__init__.py:5 import DatabaseStrategy",
+        "fastapi_users/authentication/strategy/db/__init__.py:3 import DatabaseStrategy"
+      ]
+    },
+    {
+      "case_id": "SYM-025",
+      "file_path": "fastapi_users/authentication/strategy/db/adapter.py",
+      "qualname": "AccessTokenDatabase",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 7,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/strategy/__init__.py",
+        "fastapi_users/authentication/strategy/db/__init__.py",
+        "fastapi_users/authentication/strategy/db/strategy.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/strategy/__init__.py:5 import AccessTokenDatabase",
+        "fastapi_users/authentication/strategy/db/__init__.py:1 import AccessTokenDatabase",
+        "fastapi_users/authentication/strategy/db/strategy.py:7 import AccessTokenDatabase",
+        "fastapi_users/authentication/strategy/db/strategy.py:16 use AccessTokenDatabase"
+      ]
+    },
+    {
+      "case_id": "SYM-026",
+      "file_path": "fastapi_users/authentication/strategy/db/models.py",
+      "qualname": "AccessTokenProtocol",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 7,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/strategy/__init__.py",
+        "fastapi_users/authentication/strategy/db/__init__.py",
+        "fastapi_users/authentication/strategy/db/models.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/strategy/__init__.py:5 import AccessTokenProtocol",
+        "fastapi_users/authentication/strategy/db/__init__.py:2 import AccessTokenProtocol",
+        "fastapi_users/authentication/strategy/db/models.py:15 internal AccessTokenProtocol"
+      ]
+    },
+    {
+      "case_id": "SYM-027",
+      "file_path": "fastapi_users/authentication/transport/base.py",
+      "qualname": "Transport",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 13,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/__init__.py",
+        "fastapi_users/authentication/backend.py",
+        "fastapi_users/authentication/transport/__init__.py",
+        "fastapi_users/authentication/transport/bearer.py",
+        "fastapi_users/authentication/transport/cookie.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/__init__.py:10 import Transport",
+        "fastapi_users/authentication/backend.py:10 import Transport",
+        "fastapi_users/authentication/backend.py:30 use Transport",
+        "fastapi_users/authentication/backend.py:35 use Transport",
+        "fastapi_users/authentication/transport/__init__.py:1 import Transport",
+        "fastapi_users/authentication/transport/bearer.py:6 import Transport",
+        "fastapi_users/authentication/transport/bearer.py:18 use Transport",
+        "fastapi_users/authentication/transport/cookie.py:6 import Transport"
+      ]
+    },
+    {
+      "case_id": "SYM-028",
+      "file_path": "fastapi_users/authentication/transport/bearer.py",
+      "qualname": "BearerTransport",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 18,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/__init__.py",
+        "fastapi_users/authentication/transport/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/__init__.py:10 import BearerTransport",
+        "fastapi_users/authentication/transport/__init__.py:5 import BearerTransport"
+      ]
+    },
+    {
+      "case_id": "SYM-029",
+      "file_path": "fastapi_users/authentication/transport/cookie.py",
+      "qualname": "CookieTransport",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 10,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/__init__.py",
+        "fastapi_users/authentication/transport/__init__.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/__init__.py:10 import CookieTransport",
+        "fastapi_users/authentication/transport/__init__.py:6 import CookieTransport"
+      ]
+    },
+    {
+      "case_id": "SYM-030",
+      "file_path": "fastapi_users/db/base.py",
+      "qualname": "BaseUserDatabase",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 7,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/db/__init__.py",
+        "fastapi_users/db/base.py",
+        "fastapi_users/manager.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/db/__init__.py:1 import BaseUserDatabase",
+        "fastapi_users/db/base.py:50 internal BaseUserDatabase",
+        "fastapi_users/manager.py:9 import BaseUserDatabase",
+        "fastapi_users/manager.py:40 use BaseUserDatabase",
+        "fastapi_users/manager.py:45 use BaseUserDatabase"
+      ]
+    },
+    {
+      "case_id": "SYM-031",
+      "file_path": "fastapi_users/password.py",
+      "qualname": "PasswordHelper",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 19,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/manager.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/manager.py:11 import PasswordHelper",
+        "fastapi_users/manager.py:50 use PasswordHelper"
+      ]
+    },
+    {
+      "case_id": "SYM-032",
+      "file_path": "fastapi_users/password.py",
+      "qualname": "PasswordHelperProtocol",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 9,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/manager.py",
+        "fastapi_users/password.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/manager.py:11 import PasswordHelperProtocol",
+        "fastapi_users/manager.py:41 use PasswordHelperProtocol",
+        "fastapi_users/manager.py:46 use PasswordHelperProtocol",
+        "fastapi_users/password.py:19 internal PasswordHelperProtocol"
+      ]
+    },
+    {
+      "case_id": "SYM-033",
+      "file_path": "fastapi_users/router/common.py",
+      "qualname": "ErrorModel",
+      "kind": "class",
+      "category": "schema_class",
+      "def_line": 6,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/router/auth.py",
+        "fastapi_users/router/oauth.py",
+        "fastapi_users/router/register.py",
+        "fastapi_users/router/reset.py",
+        "fastapi_users/router/users.py",
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/auth.py:8 import ErrorModel",
+        "fastapi_users/router/auth.py:25 use ErrorModel",
+        "fastapi_users/router/oauth.py:15 import ErrorModel",
+        "fastapi_users/router/oauth.py:109 use ErrorModel",
+        "fastapi_users/router/oauth.py:297 use ErrorModel",
+        "fastapi_users/router/register.py:5 import ErrorModel",
+        "fastapi_users/router/register.py:23 use ErrorModel",
+        "fastapi_users/router/reset.py:7 import ErrorModel"
+      ]
+    },
+    {
+      "case_id": "SYM-034",
+      "file_path": "fastapi_users/router/common.py",
+      "qualname": "ErrorCode",
+      "kind": "class",
+      "category": "schema_class",
+      "def_line": 15,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/router/__init__.py",
+        "fastapi_users/router/auth.py",
+        "fastapi_users/router/oauth.py",
+        "fastapi_users/router/register.py",
+        "fastapi_users/router/reset.py",
+        "fastapi_users/router/users.py",
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/__init__.py:2 import ErrorCode",
+        "fastapi_users/router/auth.py:8 import ErrorCode",
+        "fastapi_users/router/auth.py:60 use ErrorCode",
+        "fastapi_users/router/auth.py:65 use ErrorCode",
+        "fastapi_users/router/auth.py:29 use ErrorCode",
+        "fastapi_users/router/auth.py:33 use ErrorCode",
+        "fastapi_users/router/auth.py:31 use ErrorCode",
+        "fastapi_users/router/auth.py:35 use ErrorCode"
+      ]
+    },
+    {
+      "case_id": "SYM-035",
+      "file_path": "fastapi_users/exceptions.py",
+      "qualname": "InvalidID",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 8,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/__init__.py",
+        "fastapi_users/authentication/strategy/db/strategy.py",
+        "fastapi_users/authentication/strategy/jwt.py",
+        "fastapi_users/authentication/strategy/redis.py",
+        "fastapi_users/manager.py",
+        "fastapi_users/router/users.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/__init__.py:6 import InvalidID",
+        "fastapi_users/authentication/strategy/db/strategy.py:40 exceptions.InvalidID",
+        "fastapi_users/authentication/strategy/jwt.py:62 exceptions.InvalidID",
+        "fastapi_users/authentication/strategy/redis.py:36 exceptions.InvalidID",
+        "fastapi_users/manager.py:343 exceptions.InvalidID",
+        "fastapi_users/manager.py:420 exceptions.InvalidID",
+        "fastapi_users/manager.py:708 exceptions.InvalidID",
+        "fastapi_users/manager.py:698 exceptions.InvalidID"
+      ]
+    },
+    {
+      "case_id": "SYM-036",
+      "file_path": "fastapi_users/exceptions.py",
+      "qualname": "UserAlreadyExists",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 12,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/manager.py",
+        "fastapi_users/router/oauth.py",
+        "fastapi_users/router/register.py",
+        "fastapi_users/router/users.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/manager.py:133 exceptions.UserAlreadyExists",
+        "fastapi_users/manager.py:673 exceptions.UserAlreadyExists",
+        "fastapi_users/manager.py:207 exceptions.UserAlreadyExists",
+        "fastapi_users/router/oauth.py:12 import UserAlreadyExists",
+        "fastapi_users/router/oauth.py:196 use UserAlreadyExists",
+        "fastapi_users/router/register.py:58 exceptions.UserAlreadyExists",
+        "fastapi_users/router/users.py:106 exceptions.UserAlreadyExists",
+        "fastapi_users/router/users.py:193 exceptions.UserAlreadyExists"
+      ]
+    },
+    {
+      "case_id": "SYM-037",
+      "file_path": "fastapi_users/exceptions.py",
+      "qualname": "UserNotExists",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 16,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/strategy/db/strategy.py",
+        "fastapi_users/authentication/strategy/jwt.py",
+        "fastapi_users/authentication/strategy/redis.py",
+        "fastapi_users/manager.py",
+        "fastapi_users/router/reset.py",
+        "fastapi_users/router/users.py",
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/strategy/db/strategy.py:40 exceptions.UserNotExists",
+        "fastapi_users/authentication/strategy/jwt.py:62 exceptions.UserNotExists",
+        "fastapi_users/authentication/strategy/redis.py:36 exceptions.UserNotExists",
+        "fastapi_users/manager.py:202 exceptions.UserNotExists",
+        "fastapi_users/manager.py:338 exceptions.UserNotExists",
+        "fastapi_users/manager.py:650 exceptions.UserNotExists",
+        "fastapi_users/manager.py:75 exceptions.UserNotExists",
+        "fastapi_users/manager.py:90 exceptions.UserNotExists"
+      ]
+    },
+    {
+      "case_id": "SYM-038",
+      "file_path": "fastapi_users/exceptions.py",
+      "qualname": "UserInactive",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 20,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/manager.py",
+        "fastapi_users/router/reset.py",
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/manager.py:290 exceptions.UserInactive",
+        "fastapi_users/manager.py:372 exceptions.UserInactive",
+        "fastapi_users/manager.py:432 exceptions.UserInactive",
+        "fastapi_users/router/reset.py:58 exceptions.UserInactive",
+        "fastapi_users/router/reset.py:79 exceptions.UserInactive",
+        "fastapi_users/router/verify.py:30 exceptions.UserInactive"
+      ]
+    },
+    {
+      "case_id": "SYM-039",
+      "file_path": "fastapi_users/exceptions.py",
+      "qualname": "UserAlreadyVerified",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 24,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/manager.py",
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/manager.py:292 exceptions.UserAlreadyVerified",
+        "fastapi_users/manager.py:350 exceptions.UserAlreadyVerified",
+        "fastapi_users/router/verify.py:77 exceptions.UserAlreadyVerified",
+        "fastapi_users/router/verify.py:31 exceptions.UserAlreadyVerified"
+      ]
+    },
+    {
+      "case_id": "SYM-040",
+      "file_path": "fastapi_users/exceptions.py",
+      "qualname": "InvalidVerifyToken",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 28,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/manager.py",
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/manager.py:347 exceptions.InvalidVerifyToken",
+        "fastapi_users/manager.py:328 exceptions.InvalidVerifyToken",
+        "fastapi_users/manager.py:334 exceptions.InvalidVerifyToken",
+        "fastapi_users/manager.py:339 exceptions.InvalidVerifyToken",
+        "fastapi_users/manager.py:344 exceptions.InvalidVerifyToken",
+        "fastapi_users/router/verify.py:72 exceptions.InvalidVerifyToken"
+      ]
+    },
+    {
+      "case_id": "SYM-041",
+      "file_path": "fastapi_users/exceptions.py",
+      "qualname": "InvalidResetPasswordToken",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 32,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/manager.py",
+        "fastapi_users/router/reset.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/manager.py:429 exceptions.InvalidResetPasswordToken",
+        "fastapi_users/manager.py:410 exceptions.InvalidResetPasswordToken",
+        "fastapi_users/manager.py:416 exceptions.InvalidResetPasswordToken",
+        "fastapi_users/manager.py:421 exceptions.InvalidResetPasswordToken",
+        "fastapi_users/router/reset.py:77 exceptions.InvalidResetPasswordToken"
+      ]
+    },
+    {
+      "case_id": "SYM-042",
+      "file_path": "fastapi_users/exceptions.py",
+      "qualname": "InvalidPasswordException",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 36,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/__init__.py",
+        "fastapi_users/router/register.py",
+        "fastapi_users/router/reset.py",
+        "fastapi_users/router/users.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/__init__.py:6 import InvalidPasswordException",
+        "fastapi_users/router/register.py:63 exceptions.InvalidPasswordException",
+        "fastapi_users/router/reset.py:85 exceptions.InvalidPasswordException",
+        "fastapi_users/router/users.py:98 exceptions.InvalidPasswordException",
+        "fastapi_users/router/users.py:185 exceptions.InvalidPasswordException"
+      ]
+    },
+    {
+      "case_id": "SYM-043",
+      "file_path": "fastapi_users/authentication/strategy/base.py",
+      "qualname": "StrategyDestroyNotSupportedError",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 7,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/backend.py",
+        "fastapi_users/authentication/strategy/__init__.py",
+        "fastapi_users/authentication/strategy/jwt.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/backend.py:6 import StrategyDestroyNotSupportedError",
+        "fastapi_users/authentication/backend.py:53 use StrategyDestroyNotSupportedError",
+        "fastapi_users/authentication/strategy/__init__.py:1 import StrategyDestroyNotSupportedError",
+        "fastapi_users/authentication/strategy/jwt.py:6 import StrategyDestroyNotSupportedError",
+        "fastapi_users/authentication/strategy/jwt.py:14 use StrategyDestroyNotSupportedError"
+      ]
+    },
+    {
+      "case_id": "SYM-044",
+      "file_path": "fastapi_users/authentication/transport/base.py",
+      "qualname": "TransportLogoutNotSupportedError",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 9,
+      "def_col": 7,
+      "expected_ref_files": [
+        "fastapi_users/authentication/backend.py",
+        "fastapi_users/authentication/transport/__init__.py",
+        "fastapi_users/authentication/transport/bearer.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/backend.py:10 import TransportLogoutNotSupportedError",
+        "fastapi_users/authentication/backend.py:58 use TransportLogoutNotSupportedError",
+        "fastapi_users/authentication/transport/__init__.py:1 import TransportLogoutNotSupportedError",
+        "fastapi_users/authentication/transport/bearer.py:6 import TransportLogoutNotSupportedError",
+        "fastapi_users/authentication/transport/bearer.py:29 use TransportLogoutNotSupportedError"
+      ]
+    },
+    {
+      "case_id": "SYM-045",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.parse_id",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 54,
+      "def_col": 9,
+      "expected_ref_files": [
+        "fastapi_users/authentication/strategy/db/strategy.py",
+        "fastapi_users/authentication/strategy/jwt.py",
+        "fastapi_users/authentication/strategy/redis.py",
+        "fastapi_users/manager.py",
+        "fastapi_users/router/users.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/strategy/db/strategy.py:38 user_manager.parse_id",
+        "fastapi_users/authentication/strategy/jwt.py:60 user_manager.parse_id",
+        "fastapi_users/authentication/strategy/redis.py:34 user_manager.parse_id",
+        "fastapi_users/manager.py:342 self.parse_id",
+        "fastapi_users/manager.py:419 self.parse_id",
+        "fastapi_users/router/users.py:31 user_manager.parse_id"
+      ]
+    },
+    {
+      "case_id": "SYM-046",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.get",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 64,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/authentication/strategy/db/strategy.py",
+        "fastapi_users/authentication/strategy/jwt.py",
+        "fastapi_users/authentication/strategy/redis.py",
+        "fastapi_users/manager.py",
+        "fastapi_users/router/users.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/authentication/strategy/db/strategy.py:39 user_manager.get",
+        "fastapi_users/authentication/strategy/jwt.py:61 user_manager.get",
+        "fastapi_users/authentication/strategy/redis.py:35 user_manager.get",
+        "fastapi_users/manager.py:423 self.get",
+        "fastapi_users/router/users.py:32 user_manager.get"
+      ]
+    },
+    {
+      "case_id": "SYM-047",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.get_by_email",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 79,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/manager.py",
+        "fastapi_users/router/reset.py",
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/manager.py:337 self.get_by_email",
+        "fastapi_users/manager.py:649 self.get_by_email",
+        "fastapi_users/manager.py:205 self.get_by_email",
+        "fastapi_users/manager.py:672 self.get_by_email",
+        "fastapi_users/router/reset.py:52 user_manager.get_by_email",
+        "fastapi_users/router/verify.py:26 user_manager.get_by_email"
+      ]
+    },
+    {
+      "case_id": "SYM-048",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.create",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 110,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/register.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/register.py:55 user_manager.create"
+      ]
+    },
+    {
+      "case_id": "SYM-049",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.request_verify",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 275,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/verify.py:27 user_manager.request_verify"
+      ]
+    },
+    {
+      "case_id": "SYM-050",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.verify",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 306,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/verify.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/verify.py:70 user_manager.verify"
+      ]
+    },
+    {
+      "case_id": "SYM-051",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.forgot_password",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 358,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/reset.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/reset.py:57 user_manager.forgot_password"
+      ]
+    },
+    {
+      "case_id": "SYM-052",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.reset_password",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 386,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/reset.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/reset.py:75 user_manager.reset_password"
+      ]
+    },
+    {
+      "case_id": "SYM-053",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.update",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 440,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/users.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/users.py:94 user_manager.update",
+        "fastapi_users/router/users.py:181 user_manager.update"
+      ]
+    },
+    {
+      "case_id": "SYM-054",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.delete",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 469,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/users.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/users.py:222 user_manager.delete"
+      ]
+    },
+    {
+      "case_id": "SYM-055",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.authenticate",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 636,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/auth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/auth.py:55 user_manager.authenticate"
+      ]
+    },
+    {
+      "case_id": "SYM-056",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.validate_password",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 485,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/manager.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/manager.py:129 self.validate_password",
+        "fastapi_users/manager.py:678 self.validate_password"
+      ]
+    },
+    {
+      "case_id": "SYM-057",
+      "file_path": "fastapi_users/manager.py",
+      "qualname": "BaseUserManager.on_after_login",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 590,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/auth.py",
+        "fastapi_users/router/oauth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/auth.py:68 user_manager.on_after_login",
+        "fastapi_users/router/oauth.py:210 user_manager.on_after_login"
+      ]
+    },
+    {
+      "case_id": "SYM-058",
+      "file_path": "fastapi_users/authentication/backend.py",
+      "qualname": "AuthenticationBackend.login",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 42,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/auth.py",
+        "fastapi_users/router/oauth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/auth.py:67 backend.login",
+        "fastapi_users/router/oauth.py:209 backend.login"
+      ]
+    },
+    {
+      "case_id": "SYM-059",
+      "file_path": "fastapi_users/authentication/backend.py",
+      "qualname": "AuthenticationBackend.logout",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 48,
+      "def_col": 15,
+      "expected_ref_files": [
+        "fastapi_users/router/auth.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/auth.py:88 backend.logout"
+      ]
+    },
+    {
+      "case_id": "SYM-060",
+      "file_path": "fastapi_users/authentication/authenticator.py",
+      "qualname": "Authenticator.current_user",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 107,
+      "def_col": 9,
+      "expected_ref_files": [
+        "fastapi_users/router/oauth.py",
+        "fastapi_users/router/users.py"
+      ],
+      "sample_evidences": [
+        "fastapi_users/router/oauth.py:235 authenticator.current_user",
+        "fastapi_users/router/users.py:19 authenticator.current_user",
+        "fastapi_users/router/users.py:22 authenticator.current_user"
+      ]
+    }
+  ]
+}
