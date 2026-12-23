@@ -1,0 +1,48 @@
+# PatchScope 全栈一键容器编排（FastAPI 后端 + React/Nginx 前端 + SQLite 持久卷 + 靶场挂载）
+# 使用方式：在 02-程序源代码 目录下执行 `docker compose up -d --build`
+# 访问地址：前端控制台 http://localhost:5173 | 后端 API 文档 http://localhost:8000/docs
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: patchscope-backend
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      # 统一持久化路径到容器内 /data 命名卷，确保重启不丢 SQLite 索引与修复产物
+      PATCHSCOPE_DATA_DIR: /data
+      PATCHSCOPE_DB_PATH: /data/patchscope.db
+      PATCHSCOPE_ARTIFACTS_DIR: /data/artifacts
+      PATCHSCOPE_WORKTREE_ROOT: /data/worktrees
+    volumes:
+      - patchscope_data:/data
+      # 将宿主机 targets/ 仓库目录挂载到容器 /targets（在前端注册仓库时填写 /targets/fastapi-users）
+      - ../targets:/targets
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: patchscope-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+
+volumes:
+  patchscope_data:
+    name: patchscope_data

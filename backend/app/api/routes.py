@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import queue
 import shutil
 import subprocess
@@ -90,15 +91,15 @@ def _ok(request: Request, data: Any, message: str = "success") -> ApiResponse:
 
 
 def _detect_python_executable(repo_root: Path, requested: str) -> str:
-    """解析并校验靶场仓库的 Python 解释器路径（优先检测靶场自带 .venv）。"""
+    """解析并校验靶场仓库的 Python 解释器路径（按操作系统优先检测靶场自带 .venv）。"""
     if requested.strip():
         return str(Path(requested).resolve())
-    for rel in (
-        ".venv/Scripts/python.exe",
-        ".venv/bin/python",
-        "venv/Scripts/python.exe",
-        "venv/bin/python",
-    ):
+    candidates = (
+        (".venv/Scripts/python.exe", "venv/Scripts/python.exe")
+        if os.name == "nt"
+        else (".venv/bin/python", "venv/bin/python")
+    )
+    for rel in candidates:
         cand = repo_root / rel
         if cand.is_file():
             return str(cand.resolve())

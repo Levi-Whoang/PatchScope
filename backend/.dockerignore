@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.patchscope_data/
+.env
+.env.local
+*.db
+*.sqlite*
+patchscope.egg-info/

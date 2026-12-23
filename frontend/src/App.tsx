@@ -217,26 +217,26 @@ export default function App() {
 
       <main className="content">
         {activeTab === 'map' && (
-          <div className="grid-2">
-            <div className="panel">
+          <div className="map-grid">
+            <div className="panel map-sidebar">
               <h2>1. 注册本地 Git 仓库</h2>
-              <div className="form-row">
+              <div className="form-stack">
                 <input placeholder="仓库名称（如 fastapi-users）" value={repoName} onChange={(e) => setRepoName(e.target.value)} />
                 <input placeholder="本地绝对路径（如 D:\...\targets\fastapi-users）" value={repoPath} onChange={(e) => setRepoPath(e.target.value)} />
                 <button disabled={loading || !repoPath.trim()} onClick={handleRegisterRepo}>注册仓库</button>
               </div>
 
-              <h2 style={{ marginTop: 20 }}>2. 符号级 BM25 + 向量混合检索</h2>
+              <h2 style={{ marginTop: 18 }}>2. 符号级 BM25 + 向量混合检索</h2>
               <div className="form-row">
                 <input
                   placeholder="输入函数名、异常信息或业务关键词..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
-                <button disabled={loading || !selectedRepoId} onClick={handleSearch}>混合检索</button>
+                <button style={{ whiteSpace: 'nowrap' }} disabled={loading || !selectedRepoId} onClick={handleSearch}>混合检索</button>
               </div>
 
-              <div className="hit-list">
+              <div className="hit-list map-hit-list">
                 {searchHits.map((hit) => (
                   <div key={hit.symbol_id} className="hit-card" onClick={() => handleFocusSymbol(hit.symbol_id)}>
                     <div className="hit-title">
@@ -252,7 +252,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="panel">
+            <div className="panel map-graph-panel">
               <h2>3. 依赖与调用链子图（NetworkX + LSP）</h2>
               <CallGraphView data={graphData} onSelectSymbol={handleFocusSymbol} />
             </div>

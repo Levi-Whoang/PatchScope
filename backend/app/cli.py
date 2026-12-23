@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -39,10 +40,15 @@ def _bootstrap_repo(repo_path: Path, python_exec: str = "") -> tuple[PatchScopeR
     store = PatchScopeRepository(db)
     resolved = repo_path.resolve()
 
-    # 自动探测靶场自带 .venv 解释器，若无则退回当前解释器
+    # 按当前操作系统自动探测靶场自带 .venv 解释器，避免 Linux 容器误用 Windows .exe
     py_path = python_exec
     if not py_path:
-        for rel in (".venv/Scripts/python.exe", ".venv/bin/python"):
+        candidates = (
+            (".venv/Scripts/python.exe", "venv/Scripts/python.exe")
+            if os.name == "nt"
+            else (".venv/bin/python", "venv/bin/python")
+        )
+        for rel in candidates:
             cand = resolved / rel
             if cand.is_file():
                 py_path = str(cand)
