@@ -191,7 +191,7 @@ class RepairOrchestrator:
                 enable_dense_embedding=self.settings.enable_dense_embedding,
                 embedding_model=self.settings.embedding_model,
             )
-            indexed_n = hybrid_index.build(all_symbols)
+            indexed_n = hybrid_index.build(all_symbols, repo_root=repo_root)
             sp.output_summary = (
                 f"files={summary.total_files}, symbols={indexed_n}, edges={summary.edge_count}"
             )
@@ -271,6 +271,23 @@ class RepairOrchestrator:
                 main_repo_clean=(get_git_status_porcelain(repo_root) == status_before),
             )
 
+        # ===== 阶段 4.5：渐进式按需精读（仅正式模式，按定位候选强制补拉目标方法原文与关键依赖） =====
+        if request.mode != "naive_rag" and loc_res.candidates:
+            with tracer.span(
+                "context_hydrate",
+                tool_name="ContextExpander.hydrate_candidates",
+                input_summary=f"candidates={len(loc_res.candidates)}",
+            ) as sp:
+                expanded, hydrated_names = self.context_expander.hydrate_candidates(
+                    expanded=expanded,
+                    call_graph=call_graph,
+                    candidates=loc_res.candidates,
+                    target_module=request.target_module,
+                )
+                sp.output_summary = (
+                    f"hydrated={len(hydrated_names)}, est_tokens={expanded.estimated_tokens}"
+                )
+
         # ===== 阶段 5：有界补丁生成 -> AST 三重守卫 -> git worktree 回归闭环（≤3 轮） =====
         max_rounds = max(1, min(request.max_repair_rounds, self.settings.max_repair_rounds))
         feedback_history: list[str] = []
@@ -345,7 +362,20 @@ class RepairOrchestrator:
                         "error": failure_msg,
                     },
                 )
-                feedback_history.append(f"第 {round_no} 轮静态校验未通过：{failure_msg}")
+                refocus_note = ""
+                if (
+                    request.mode != "naive_rag"
+                    and guard.error_code == "INVALID_ARGUMENT"
+                    and "search_block" in guard.error_message
+                ):
+                    expanded, refocus_note = self.context_expander.refocus_on_anchor_miss(
+                        expanded=expanded,
+                        call_graph=call_graph,
+                        target_module=request.target_module,
+                        failed_edits=plan.edits,
+                    )
+                extra_hint = f"\n{refocus_note}，请直接从最新上下文逐字符复制 search_block。" if refocus_note else ""
+                feedback_history.append(f"第 {round_no} 轮静态校验未通过：{failure_msg}{extra_hint}")
                 continue
 
             # 5.3 在隔离 git worktree 中运行局部 pytest 回归
@@ -396,9 +426,18 @@ class RepairOrchestrator:
             )
 
             if not reg.passed:
+                tb_note = ""
+                if request.mode != "naive_rag":
+                    expanded, tb_note = self.context_expander.refocus_on_test_traceback(
+                        expanded=expanded,
+                        call_graph=call_graph,
+                        target_module=request.target_module,
+                        pytest_output=reg.output_excerpt,
+                    )
+                tb_suffix = f"\n{tb_note}" if tb_note else ""
                 feedback_history.append(
                     f"第 {round_no} 轮局部测试未通过（passed={reg.passed_count}, failed={reg.failed_count}）：\n"
-                    f"{reg.output_excerpt[-2200:]}"
+                    f"{reg.output_excerpt[-2200:]}{tb_suffix}"
                 )
                 continue
 

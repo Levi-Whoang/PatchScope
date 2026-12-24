@@ -333,3 +333,73 @@ def test_end_to_end_self_healing_repair_and_rollback_on_fastapi_users(tmp_path: 
     assert outcome.total_prompt_tokens == 960
 
     db.dispose()
+
+
+def test_progressive_large_file_skeleton_hydration_and_anchor_refocus(tmp_path: Path) -> None:
+    """验证 V2.0 通用大文件渐进式上下文：AST 骨架目录、定位后按需补拉与锚点失配动态重聚焦。"""
+    from app.agent.context_expander import ContextExpander
+    from app.understanding.hybrid_index import SymbolHybridIndex
+
+    db = DatabaseManager(tmp_path / "progressive.db")
+    db.init_tables()
+    repo_store = PatchScopeRepository(db)
+    repo = repo_store.upsert_repository(
+        name="fastapi-users",
+        local_path=str(FASTAPI_USERS_ORIGIN),
+        python_executable=str(FASTAPI_USERS_PYTHON),
+        head_commit="test-head",
+    )
+    _, cg = RepoIndexer(repo_store).build_index(repo.repo_id, full_rebuild=True)
+    all_symbols = [{"symbol_id": nid, **attrs} for nid, attrs in cg.graph.nodes(data=True)]
+    hybrid = SymbolHybridIndex(enable_dense_embedding=False)
+    hybrid.build(all_symbols, repo_root=FASTAPI_USERS_ORIGIN)
+
+    expander = ContextExpander(max_context_tokens=12000)
+
+    # 1. 对 715 行大文件 fastapi_users/manager.py 执行粗读：应自动输出 AST 骨架且不溢出预算
+    expanded = expander.expand_agentic_graph(
+        call_graph=cg,
+        hybrid_index=hybrid,
+        target_module="fastapi_users/manager.py",
+        query_text="重置密码令牌校验失败",
+        traceback_symbol_ids=[],
+    )
+    assert expanded.full_target_included is False
+    assert "[目标模块 AST 骨架目录]" in expanded.rendered_context
+    assert "BaseUserManager.reset_password" in expanded.rendered_context
+    assert expanded.estimated_tokens <= 12000
+
+    # 2. 定位后按需补拉目标深处方法正文（模拟阶段 4 -> 5）
+    hydrated, added_names = expander.hydrate_candidates(
+        expanded=expanded,
+        call_graph=cg,
+        candidates=[
+            {
+                "file_path": "fastapi_users/manager.py",
+                "symbol": "BaseUserManager.reset_password",
+                "confidence": 0.92,
+            }
+        ],
+        target_module="fastapi_users/manager.py",
+    )
+    assert any("reset_password" in n for n in added_names) or "def reset_password" in hydrated.rendered_context
+    assert "def reset_password" in hydrated.rendered_context
+
+    # 3. 锚点失配时动态重聚焦拉取真实行段
+    refocused, note = expander.refocus_on_anchor_miss(
+        expanded=expanded,
+        call_graph=cg,
+        target_module="fastapi_users/manager.py",
+        failed_edits=[
+            SearchReplaceEdit(
+                file_path="fastapi_users/manager.py",
+                target_symbol="BaseUserManager.on_after_forgot_password",
+                search_block="def nonexistent_placeholder_line():",
+                replace_block="pass",
+            )
+        ],
+    )
+    assert "on_after_forgot_password" in refocused.rendered_context
+    assert note != ""
+
+    db.dispose()

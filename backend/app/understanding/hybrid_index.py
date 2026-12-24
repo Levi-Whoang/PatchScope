@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -18,6 +19,62 @@ from rank_bm25 import BM25Okapi
 # 拆分蛇形命名、驼峰命名与中文片段的复合分词正则
 CAMEL_SPLIT_RE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 TOKEN_RE = re.compile(r"[A-Za-z0-9_]+|[\u4e00-\u9fff]")
+# 从函数体中提取异常名、关键字符串与调用标识符的通用正则（不绑定任何具体仓库）
+BODY_RAISE_RE = re.compile(r"\b(?:raise|except)\s+([A-Za-z_][A-Za-z0-9_]*)")
+BODY_STRING_RE = re.compile(r"""["']([A-Za-z0-9 _:\-/.,]{3,48})["']""")
+BODY_CALL_RE = re.compile(r"\b([a-zA-Z_][a-zA-Z0-9_]{2,})\s*\(")
+
+
+def _extract_body_feature_text(
+    repo_root: Path | None,
+    sym: dict[str, Any],
+    file_cache: dict[str, list[str]],
+    max_lines: int = 120,
+) -> str:
+    """从函数或方法源码体内提取轻量通用语义词（异常类型、关键提示串与调用名）。
+
+    仅对函数/方法/路由节点生效，避免大类节点把全类文本混入单一检索单元。
+    """
+    if repo_root is None or sym.get("kind") not in ("function", "method", "route"):
+        return ""
+    rel_path = str(sym.get("file_path", ""))
+    if not rel_path:
+        return ""
+    if rel_path not in file_cache:
+        abs_path = (repo_root / rel_path).resolve()
+        if not abs_path.is_file():
+            file_cache[rel_path] = []
+        else:
+            file_cache[rel_path] = abs_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    lines = file_cache[rel_path]
+    if not lines:
+        return ""
+    start = max(1, int(sym.get("start_line", 1)))
+    end = min(len(lines), int(sym.get("end_line", start)), start + max_lines - 1)
+    snippet = "\n".join(lines[start - 1 : end])
+
+    terms: list[str] = []
+    seen: set[str] = set()
+    for match in BODY_RAISE_RE.findall(snippet):
+        low = match.lower()
+        if low not in seen:
+            seen.add(low)
+            terms.append(match)
+    for lit in BODY_STRING_RE.findall(snippet):
+        cleaned = lit.strip()
+        if cleaned and cleaned.lower() not in seen:
+            seen.add(cleaned.lower())
+            terms.append(cleaned)
+        if len(terms) >= 24:
+            break
+    for call_name in BODY_CALL_RE.findall(snippet):
+        low = call_name.lower()
+        if low not in seen and low not in {"if", "for", "while", "return", "isinstance", "len", "str", "int"}:
+            seen.add(low)
+            terms.append(call_name)
+        if len(terms) >= 40:
+            break
+    return " ".join(terms)
 
 
 def tokenize_code_text(text: str) -> list[str]:
@@ -115,11 +172,12 @@ class SymbolHybridIndex:
         self._vectors: np.ndarray | None = None  # 归一化后的符号特征矩阵 (N, D)
         self._idf: dict[str, float] = {}  # 离线轻量向量通道使用的词项 IDF 权重
 
-    def build(self, symbols: list[dict[str, Any]]) -> int:
+    def build(self, symbols: list[dict[str, Any]], repo_root: Path | None = None) -> int:
         """根据仓库符号列表构建 BM25 与向量混合索引。
 
         参数:
             symbols: 符号字典列表（排除无意义的 `<module>` 节点）
+            repo_root: 可选仓库根路径；提供时额外提取函数体内的异常名、提示串与调用词增强大仓召回
         返回值:
             int: 实际入库索引的符号总数
         """
@@ -131,13 +189,16 @@ class SymbolHybridIndex:
 
         corpus_texts: list[str] = []
         tokenized_corpus: list[list[str]] = []
+        file_cache: dict[str, list[str]] = {}
 
         for sym in self._docs:
             decorators_str = " ".join(sym.get("decorators", []))
-            # 拼接路径、限定名、签名、装饰器与文档注释，突出关键业务语义
+            body_features = _extract_body_feature_text(repo_root, sym, file_cache)
+            # 拼接路径、限定名、签名、装饰器、文档注释与轻量函数体特征词，增强大仓语义召回
             text = (
                 f"{sym.get('file_path', '')} {sym.get('qualname', '')} "
-                f"{decorators_str} {sym.get('signature', '')} {sym.get('docstring', '')}"
+                f"{decorators_str} {sym.get('signature', '')} {sym.get('docstring', '')} "
+                f"{body_features}"
             )
             corpus_texts.append(text)
             tokens = tokenize_code_text(text)
