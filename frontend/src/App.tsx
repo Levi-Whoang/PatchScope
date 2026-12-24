@@ -30,8 +30,8 @@ export default function App() {
   const [errorMsg, setErrorMsg] = useState<string>('')
   const [loading, setLoading] = useState<boolean>(false)
 
-  // 注册仓库表单状态
-  const [repoName, setRepoName] = useState('fastapi-users')
+  // 注册本地代码目录表单状态
+  const [repoName, setRepoName] = useState('')
   const [repoPath, setRepoPath] = useState('')
 
   // 检索与调用图状态
@@ -90,12 +90,22 @@ export default function App() {
     }
   }
 
-  /** 注册本地目标仓库并自动选中 */
+  /** 注册本地代码目录（支持任意普通目录或 Git 仓库）并自动建图预览 */
   const handleRegisterRepo = () =>
     runAction(async () => {
-      const created = await api.registerRepo({ name: repoName.trim(), local_path: repoPath.trim() })
+      const cleanedPath = repoPath.trim().replace(/^["']|["']$/g, '')
+      const inferredName = cleanedPath.replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop() || 'local-repo'
+      const created = await api.registerRepo({
+        name: repoName.trim() || inferredName,
+        local_path: cleanedPath,
+      })
       setSelectedRepoId(created.repo_id)
-      setNotice(`仓库 ${created.name} 已注册（Commit: ${created.head_commit.slice(0, 10)}）`)
+      const res = await api.indexRepo(created.repo_id, false)
+      const g = await api.getGraph(created.repo_id)
+      setGraphData(g)
+      setNotice(
+        `目录 ${created.name} 已注册并建图完成（${String(res.total_files)} 文件 / ${String(res.symbol_count)} 符号 / ${String(res.edge_count)} 边）`,
+      )
       await refreshAll()
     })
 
@@ -219,11 +229,21 @@ export default function App() {
         {activeTab === 'map' && (
           <div className="map-grid">
             <div className="panel map-sidebar">
-              <h2>1. 注册本地 Git 仓库</h2>
+              <h2>1. 注册本地代码目录（支持任意目录 / Git 仓库）</h2>
               <div className="form-stack">
-                <input placeholder="仓库名称（如 fastapi-users）" value={repoName} onChange={(e) => setRepoName(e.target.value)} />
-                <input placeholder="本地绝对路径（如 D:\...\targets\fastapi-users）" value={repoPath} onChange={(e) => setRepoPath(e.target.value)} />
-                <button disabled={loading || !repoPath.trim()} onClick={handleRegisterRepo}>注册仓库</button>
+                <input
+                  placeholder="项目名称（可选，留空自动取目录名）"
+                  value={repoName}
+                  onChange={(e) => setRepoName(e.target.value)}
+                />
+                <input
+                  placeholder="本地目录路径（如 D:\...\targets\starlette 或 /targets/starlette）"
+                  value={repoPath}
+                  onChange={(e) => setRepoPath(e.target.value)}
+                />
+                <button className="primary" disabled={loading || !repoPath.trim()} onClick={handleRegisterRepo}>
+                  注册目录并自动建图
+                </button>
               </div>
 
               <h2 style={{ marginTop: 18 }}>2. 符号级 BM25 + 向量混合检索</h2>

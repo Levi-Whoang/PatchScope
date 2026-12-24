@@ -20,10 +20,10 @@ class ApiResponse(BaseModel):
 
 
 class RepoCreateRequest(BaseModel):
-    """注册本地目标 Git 仓库请求体。"""
+    """注册本地代码目录（支持任意普通目录或 Git 仓库）请求体。"""
 
-    name: str = Field(..., min_length=1, max_length=128, description="仓库展示名称")
-    local_path: str = Field(..., min_length=1, description="目标 Git 仓库本地绝对路径")
+    name: str = Field(default="", max_length=128, description="项目展示名称（留空自动使用目录名）")
+    local_path: str = Field(..., min_length=1, description="本地代码目录路径")
     python_executable: str = Field(
         default="",
         description="靶场仓库绑定的 Python 解释器路径（留空时自动尝试检测靶场 .venv）",

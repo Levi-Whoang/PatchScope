@@ -186,20 +186,38 @@ class WorktreeTestRunner:
         """
         resolved_root = repo_root.resolve()
         wt_dir = self.worktree_root / f"{task_tag}_{uuid.uuid4().hex[:8]}"
+        use_git_worktree = (resolved_root / ".git").exists() and base_commit not in ("", "unknown", "local-dir")
 
-        # 1. 创建分离头指针（detached HEAD）临时 worktree，避免污染主仓分支表
-        add_proc = subprocess.run(
-            ["git", "worktree", "add", "--detach", str(wt_dir), base_commit],
-            cwd=str(resolved_root),
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,
-        )
-        if add_proc.returncode != 0:
-            raise WorktreeExecutionError(
-                f"创建隔离 git worktree 失败: {add_proc.stderr.strip()}",
-                {"worktree_dir": str(wt_dir), "base_commit": base_commit},
+        # 1. Git 仓库使用原生 detached worktree 隔离；普通本地目录使用独立临时副本隔离，均保证原目录零污染
+        if use_git_worktree:
+            add_proc = subprocess.run(
+                ["git", "worktree", "add", "--detach", str(wt_dir), base_commit],
+                cwd=str(resolved_root),
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+            if add_proc.returncode != 0:
+                raise WorktreeExecutionError(
+                    f"创建隔离 git worktree 失败: {add_proc.stderr.strip()}",
+                    {"worktree_dir": str(wt_dir), "base_commit": base_commit},
+                )
+        else:
+            shutil.copytree(
+                resolved_root,
+                wt_dir,
+                ignore=shutil.ignore_patterns(
+                    ".git",
+                    ".venv",
+                    "venv",
+                    "node_modules",
+                    "__pycache__",
+                    ".pytest_cache",
+                    ".mypy_cache",
+                    ".ruff_cache",
+                    ".patchscope_data",
+                ),
             )
 
         try:
@@ -253,8 +271,11 @@ class WorktreeTestRunner:
                 timed_out=timed_out,
             )
         finally:
-            # 无论测试通过还是发生异常，始终清理临时 worktree 防止磁盘和 Git 元数据泄露
-            self._cleanup_worktree(resolved_root, wt_dir)
+            # 无论测试通过还是发生异常，始终清理临时隔离目录防止磁盘和 Git 元数据泄露
+            if use_git_worktree:
+                self._cleanup_worktree(resolved_root, wt_dir)
+            elif wt_dir.exists():
+                shutil.rmtree(wt_dir, ignore_errors=True)
 
     @staticmethod
     def _parse_pytest_counts(output: str) -> tuple[int, int]:

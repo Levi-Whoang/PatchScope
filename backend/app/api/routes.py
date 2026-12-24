@@ -106,6 +106,48 @@ def _detect_python_executable(repo_root: Path, requested: str) -> str:
     return sys.executable
 
 
+def _resolve_local_directory(raw_path: str) -> Path:
+    """解析本地代码目录路径（支持去引号、普通目录及 Docker 容器内 `/targets` 自动路径映射）。"""
+    cleaned = raw_path.strip().strip('"').strip("'")
+    if not cleaned:
+        raise InvalidArgumentError("本地代码目录路径不能为空", {"local_path": raw_path})
+
+    direct = Path(cleaned).expanduser()
+    if direct.is_dir():
+        return direct.resolve()
+
+    # Docker 容器场景兼容：若用户直接粘贴了宿主机路径（如 D:\...\targets\starlette），自动映射到挂载目录 /targets
+    targets_mount = Path("/targets")
+    if targets_mount.is_dir():
+        norm = cleaned.replace("\\", "/").rstrip("/")
+        lower = norm.lower()
+        candidates: list[Path] = []
+        marker = "/targets/"
+        if marker in lower:
+            idx = lower.rfind(marker)
+            sub = norm[idx + len(marker) :].lstrip("/")
+            if sub:
+                candidates.append(targets_mount / sub)
+        if lower.startswith("targets/"):
+            candidates.append(targets_mount / norm[len("targets/") :])
+        leaf = norm.split("/")[-1]
+        if leaf and leaf not in (".", ".."):
+            candidates.append(targets_mount / leaf)
+        for cand in candidates:
+            if cand.is_dir():
+                return cand.resolve()
+
+    hint = (
+        "（当前运行在 Docker 容器内，请把项目放到宿主机 targets/ 目录下，填写 /targets/<目录名> 或直接粘贴宿主机 targets 下路径）"
+        if targets_mount.is_dir()
+        else ""
+    )
+    raise InvalidArgumentError(
+        f"指定本地代码目录不存在或无法访问: {cleaned}{hint}",
+        {"local_path": raw_path},
+    )
+
+
 def _check_pytest_available(python_executable: str) -> bool:
     """快速探活目标解释器是否已安装 pytest。"""
     try:
@@ -140,20 +182,17 @@ def create_api_router() -> APIRouter:
 
     @router.post("/repos", response_model=ApiResponse, tags=["repos"])
     def register_repo(payload: RepoCreateRequest, request: Request) -> ApiResponse:
-        """注册本地真实 Git 仓库并自动校验 Git 与 pytest 可用性。"""
-        repo_root = Path(payload.local_path).resolve()
-        if not repo_root.is_dir() or not (repo_root / ".git").exists():
-            raise InvalidArgumentError(
-                f"指定路径不是有效的本地 Git 仓库: {payload.local_path}",
-                {"local_path": payload.local_path},
-            )
+        """注册本地代码目录（支持任意普通目录或 Git 仓库）并自动探测 Python 与 pytest 环境。"""
+        repo_root = _resolve_local_directory(payload.local_path)
+        is_git_repo = (repo_root / ".git").exists()
         py_exec = _detect_python_executable(repo_root, payload.python_executable)
         py_valid = Path(py_exec).is_file()
         pytest_ok = _check_pytest_available(py_exec) if py_valid else False
-        head_commit = get_git_head_commit(repo_root)
+        head_commit = get_git_head_commit(repo_root) if is_git_repo else "local-dir"
+        repo_name = payload.name.strip() or repo_root.name
 
         repo = _state(request).repository.upsert_repository(
-            name=payload.name,
+            name=repo_name,
             local_path=str(repo_root),
             python_executable=py_exec,
             head_commit=head_commit,
@@ -167,6 +206,7 @@ def create_api_router() -> APIRouter:
                 "local_path": repo.local_path,
                 "python_executable": repo.python_executable,
                 "head_commit": repo.head_commit,
+                "is_git_repo": is_git_repo,
                 "index_status": repo.index_status,
                 "python_valid": py_valid,
                 "pytest_available": pytest_ok,
