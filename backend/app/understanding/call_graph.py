@@ -565,7 +565,7 @@ class RepoIndexer:
         """根据整仓 AST 解析结果组装符号表、解析跨文件 Import 并连接调用边。"""
         cg = RepoCallGraph(repo_id=repo_id, repo_root=repo_root)
         files_meta: list[dict[str, Any]] = []
-        symbols_rows: list[dict[str, Any]] = []
+        symbols_by_id: dict[str, dict[str, Any]] = {}
         edges_rows: list[dict[str, Any]] = []
 
         # 辅助查表：按模块名找文件、按 `(module_name, qualname)` 或短名找符号 ID
@@ -588,6 +588,16 @@ class RepoIndexer:
 
             for sym in pf.symbols:
                 sid = make_symbol_id(repo_id, rel_path, sym.qualname)
+                is_overload = any(d.strip().endswith("overload") for d in sym.decorators)
+                existing = symbols_by_id.get(sid)
+                if existing is not None:
+                    existing_overload = any(
+                        str(d).strip().endswith("overload") for d in existing.get("decorators", [])
+                    )
+                    # 若已存在真实主实现，则跳过后续同名 @overload 声明；否则用后续真实实现覆盖重载桩
+                    if is_overload and not existing_overload:
+                        continue
+
                 row = {
                     "symbol_id": sid,
                     "file_path": rel_path,
@@ -600,10 +610,11 @@ class RepoIndexer:
                     "docstring": sym.docstring,
                     "decorators": sym.decorators,
                 }
-                symbols_rows.append(row)
+                is_new = sid not in symbols_by_id
+                symbols_by_id[sid] = row
                 cg.graph.add_node(sid, **{k: v for k, v in row.items() if k != "symbol_id"})
 
-                if sym.qualname != "<module>":
+                if is_new and sym.qualname != "<module>":
                     module_symbol_index[(sym.module_name, sym.qualname)] = sid
                     short_name = sym.qualname.split(".")[-1]
                     if sym.kind == "method":
@@ -612,6 +623,8 @@ class RepoIndexer:
                         short_name_index.setdefault(short_name, []).append(sid)
                     # 记录模块包含符号的 DEFINES 边
                     self._add_edge(cg, edges_rows, mod_sid, sid, "DEFINES", sym.start_line, "tree_sitter")
+
+        symbols_rows = list(symbols_by_id.values())
 
         # 第二遍：解析文件级 IMPORTS 与函数体 CALLS / FASTAPI_DEPENDS 边
         for rel_path, pf in parsed_files.items():
