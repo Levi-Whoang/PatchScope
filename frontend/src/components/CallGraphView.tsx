@@ -12,6 +12,18 @@ import { GraphNode, SubgraphData } from '../api'
 interface CallGraphViewProps {
   /** 后端返回的依赖与调用子图数据 */
   data: SubgraphData | null
+  /** 当前仓库全量已索引符号总数（用于显示“当前展示 X / 全仓 Y”） */
+  totalRepoSymbols?: number
+  /** 当前展示节点上限（默认 60） */
+  maxNodes?: number
+  /** 切换节点上限回调 */
+  onChangeMaxNodes?: (maxNodes: number) => void
+  /** 当前生效的模块路径前缀过滤 */
+  moduleFilter?: string
+  /** 提交模块路径过滤回调 */
+  onApplyModuleFilter?: (prefix: string) => void
+  /** 从焦点视图返回全仓总览回调 */
+  onResetOverview?: () => void
   /** 点击任意节点时的回调，用于切换到该符号为中心继续探索 */
   onSelectSymbol?: (symbolId: string) => void
 }
@@ -86,10 +98,24 @@ function truncateText(text: string, maxLen: number): string {
   return text.length > maxLen ? `${text.slice(0, maxLen - 1)}…` : text
 }
 
-export const CallGraphView: React.FC<CallGraphViewProps> = ({ data, onSelectSymbol }) => {
+export const CallGraphView: React.FC<CallGraphViewProps> = ({
+  data,
+  totalRepoSymbols,
+  maxNodes = 60,
+  onChangeMaxNodes,
+  moduleFilter = '',
+  onApplyModuleFilter,
+  onResetOverview,
+  onSelectSymbol,
+}) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false)
+  const [filterInput, setFilterInput] = useState<string>(moduleFilter)
+
+  useEffect(() => {
+    setFilterInput(moduleFilter)
+  }, [moduleFilter])
 
   // 画布平移与缩放状态（使用真实像素坐标系，彻底杜绝 SVG viewBox 自动压扁导致文字看不清）
   const [scale, setScale] = useState<number>(1)
@@ -293,10 +319,15 @@ export const CallGraphView: React.FC<CallGraphViewProps> = ({ data, onSelectSymb
     const padX = 36
     const padY = 58
 
+    const totalHint = totalRepoSymbols && totalRepoSymbols > 0 ? ` / 全仓共 ${totalRepoSymbols} 符号` : ''
+    const scopeTitle = moduleFilter.trim()
+      ? `模块调用地图 [${moduleFilter.trim()}]（当前展示 ${sorted.length}${totalHint} · ${edges.length} 条边）`
+      : `仓库调用地图总览（当前展示 Top ${sorted.length}${totalHint} · ${edges.length} 条边）`
+
     headers.push({
       x: padX + (cols * stepX - 44) / 2,
       y: 26,
-      title: `仓库调用地图总览（共 ${sorted.length} 个核心符号 / ${edges.length} 条调用边）`,
+      title: scopeTitle,
       subtitle: '悬停卡片可高亮关联调用链，点击任意卡片进入以它为中心的上下游影响面视图',
       color: '#38bdf8',
     })
@@ -323,7 +354,7 @@ export const CallGraphView: React.FC<CallGraphViewProps> = ({ data, onSelectSymb
       focusPoint: { x: (maxX + 48) / 2, y: Math.min(340, (maxY + 48) / 2) },
       mode: 'overview' as const,
     }
-  }, [data])
+  }, [data, totalRepoSymbols, moduleFilter])
 
   /** 将视图重置为清晰可读的初始居中状态（不低于 0.8x，保证字号清晰） */
   const resetReadableView = useCallback(() => {
@@ -499,11 +530,58 @@ export const CallGraphView: React.FC<CallGraphViewProps> = ({ data, onSelectSymb
           <span><i className="dot" style={{ background: '#38bdf8' }} /> 方法</span>
           <span><i className="dot" style={{ background: '#10b981' }} /> 函数</span>
           <span className="graph-stat">
-            {data.nodes.length} 节点 · {data.edges.length} 条调用边
+            展示 {data.nodes.length}
+            {totalRepoSymbols && totalRepoSymbols > 0 ? ` / ${totalRepoSymbols}` : ''} 符号 · {data.edges.length} 条边
           </span>
         </div>
 
         <div className="graph-controls">
+          {onApplyModuleFilter && (
+            <form
+              className="graph-filter-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                onApplyModuleFilter(filterInput.trim())
+              }}
+            >
+              <input
+                className="graph-filter-input"
+                placeholder="按模块路径筛选（如 starlette/middleware）"
+                value={filterInput}
+                onChange={(e) => setFilterInput(e.target.value)}
+              />
+              <button type="submit">筛选</button>
+              {moduleFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterInput('')
+                    onApplyModuleFilter('')
+                  }}
+                >
+                  清空
+                </button>
+              )}
+            </form>
+          )}
+          {onChangeMaxNodes && (
+            <select
+              className="graph-limit-select"
+              value={maxNodes}
+              onChange={(e) => onChangeMaxNodes(Number(e.target.value))}
+              title="切换总览显示的最大节点数量"
+            >
+              <option value={60}>Top 60（默认）</option>
+              <option value={150}>Top 150</option>
+              <option value={300}>Top 300</option>
+              <option value={500}>最多 500</option>
+            </select>
+          )}
+          {layout.mode === 'focused' && onResetOverview && (
+            <button type="button" onClick={onResetOverview} title="返回仓库总览视图">
+              返回总览
+            </button>
+          )}
           <button type="button" onClick={() => zoomBy(0.85)} title="缩小">－</button>
           <span className="zoom-readout">{Math.round(scale * 100)}%</span>
           <button type="button" onClick={() => zoomBy(1.18)} title="放大">＋</button>

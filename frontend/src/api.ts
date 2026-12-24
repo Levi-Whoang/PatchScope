@@ -189,9 +189,9 @@ export const api = {
     return requestJson<SearchHitItem[]>(`/api/v1/repos/${repoId}/symbols/search?${params}`)
   },
 
-  /** 获取依赖与调用子图 */
-  getGraph: (repoId: string, centerSymbolId?: string, modulePrefix?: string) => {
-    const params = new URLSearchParams({ max_nodes: '60' })
+  /** 获取依赖与调用子图（默认 Top 60 核心节点，支持调整上限与按模块路径筛选） */
+  getGraph: (repoId: string, centerSymbolId?: string, modulePrefix?: string, maxNodes = 60) => {
+    const params = new URLSearchParams({ max_nodes: String(maxNodes) })
     if (centerSymbolId) params.set('center_symbol_id', centerSymbolId)
     if (modulePrefix) params.set('module_prefix', modulePrefix)
     return requestJson<SubgraphData>(`/api/v1/repos/${repoId}/graph?${params}`)

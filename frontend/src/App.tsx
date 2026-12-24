@@ -38,6 +38,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('generate_jwt decode_jwt')
   const [searchHits, setSearchHits] = useState<SearchHitItem[]>([])
   const [graphData, setGraphData] = useState<SubgraphData | null>(null)
+  const [graphMaxNodes, setGraphMaxNodes] = useState<number>(60)
+  const [graphModuleFilter, setGraphModuleFilter] = useState<string>('')
+  const [focusedSymbolId, setFocusedSymbolId] = useState<string | undefined>(undefined)
 
   // 单模块修复表单与结果状态
   const [targetModule, setTargetModule] = useState('fastapi_users/jwt.py')
@@ -65,7 +68,12 @@ export default function App() {
       setTasks(taskList)
       setEvalRuns(evalList)
       if (!selectedRepoId && repoList.length > 0) {
-        setSelectedRepoId(repoList[0].repo_id)
+        const first = repoList[0]
+        setSelectedRepoId(first.repo_id)
+        if (first.index_status === 'ready') {
+          const g = await api.getGraph(first.repo_id, undefined, undefined, graphMaxNodes)
+          setGraphData(g)
+        }
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '加载基础数据失败')
@@ -90,6 +98,23 @@ export default function App() {
     }
   }
 
+  /** 切换仓库时自动加载该仓库的调用地图总览 */
+  const handleSelectRepoChange = (nextRepoId: string) => {
+    setSelectedRepoId(nextRepoId)
+    setFocusedSymbolId(undefined)
+    setGraphModuleFilter('')
+    setSearchHits([])
+    const target = repos.find((r) => r.repo_id === nextRepoId)
+    if (nextRepoId && target?.index_status === 'ready') {
+      void runAction(async () => {
+        const g = await api.getGraph(nextRepoId, undefined, undefined, graphMaxNodes)
+        setGraphData(g)
+      })
+    } else {
+      setGraphData(null)
+    }
+  }
+
   /** 注册本地代码目录（支持任意普通目录或 Git 仓库）并自动建图预览 */
   const handleRegisterRepo = () =>
     runAction(async () => {
@@ -100,8 +125,10 @@ export default function App() {
         local_path: cleanedPath,
       })
       setSelectedRepoId(created.repo_id)
+      setFocusedSymbolId(undefined)
+      setGraphModuleFilter('')
       const res = await api.indexRepo(created.repo_id, false)
-      const g = await api.getGraph(created.repo_id)
+      const g = await api.getGraph(created.repo_id, undefined, undefined, graphMaxNodes)
       setGraphData(g)
       setNotice(
         `目录 ${created.name} 已注册并建图完成（${String(res.total_files)} 文件 / ${String(res.symbol_count)} 符号 / ${String(res.edge_count)} 边）`,
@@ -117,7 +144,7 @@ export default function App() {
       setNotice(
         `索引完成：扫描 ${String(res.total_files)} 文件，提取 ${String(res.symbol_count)} 符号，${String(res.edge_count)} 条边`,
       )
-      const g = await api.getGraph(selectedRepoId)
+      const g = await api.getGraph(selectedRepoId, focusedSymbolId, graphModuleFilter || undefined, graphMaxNodes)
       setGraphData(g)
       await refreshAll()
     })
@@ -129,7 +156,8 @@ export default function App() {
       const hits = await api.searchSymbols(selectedRepoId, searchQuery.trim())
       setSearchHits(hits)
       if (hits.length > 0) {
-        const g = await api.getGraph(selectedRepoId, hits[0].symbol_id)
+        setFocusedSymbolId(hits[0].symbol_id)
+        const g = await api.getGraph(selectedRepoId, hits[0].symbol_id, undefined, graphMaxNodes)
         setGraphData(g)
       }
     })
@@ -138,9 +166,41 @@ export default function App() {
   const handleFocusSymbol = (symbolId: string) =>
     runAction(async () => {
       if (!selectedRepoId) return
-      const g = await api.getGraph(selectedRepoId, symbolId)
+      setFocusedSymbolId(symbolId)
+      const g = await api.getGraph(selectedRepoId, symbolId, undefined, graphMaxNodes)
       setGraphData(g)
     })
+
+  /** 切换调用图最大节点数（默认 60） */
+  const handleChangeMaxNodes = (nextLimit: number) => {
+    setGraphMaxNodes(nextLimit)
+    if (!selectedRepoId) return
+    void runAction(async () => {
+      const g = await api.getGraph(selectedRepoId, focusedSymbolId, graphModuleFilter || undefined, nextLimit)
+      setGraphData(g)
+    })
+  }
+
+  /** 按模块路径前缀过滤调用地图 */
+  const handleApplyModuleFilter = (prefix: string) => {
+    setGraphModuleFilter(prefix)
+    setFocusedSymbolId(undefined)
+    if (!selectedRepoId) return
+    void runAction(async () => {
+      const g = await api.getGraph(selectedRepoId, undefined, prefix || undefined, graphMaxNodes)
+      setGraphData(g)
+    })
+  }
+
+  /** 从单符号焦点视图返回全仓总览 */
+  const handleResetOverview = () => {
+    setFocusedSymbolId(undefined)
+    if (!selectedRepoId) return
+    void runAction(async () => {
+      const g = await api.getGraph(selectedRepoId, undefined, graphModuleFilter || undefined, graphMaxNodes)
+      setGraphData(g)
+    })
+  }
 
   /** 提交单模块修复任务并加载详情与 Trace */
   const handleRunRepair = () =>
@@ -205,7 +265,7 @@ export default function App() {
       <section className="toolbar">
         <label>
           当前目标仓库：
-          <select value={selectedRepoId} onChange={(e) => setSelectedRepoId(e.target.value)}>
+          <select value={selectedRepoId} onChange={(e) => handleSelectRepoChange(e.target.value)}>
             <option value="">-- 请先注册或选择仓库 --</option>
             {repos.map((r) => (
               <option key={r.repo_id} value={r.repo_id}>
@@ -274,7 +334,16 @@ export default function App() {
 
             <div className="panel map-graph-panel">
               <h2>3. 依赖与调用链子图（NetworkX + LSP）</h2>
-              <CallGraphView data={graphData} onSelectSymbol={handleFocusSymbol} />
+              <CallGraphView
+                data={graphData}
+                totalRepoSymbols={repos.find((r) => r.repo_id === selectedRepoId)?.symbol_count}
+                maxNodes={graphMaxNodes}
+                onChangeMaxNodes={handleChangeMaxNodes}
+                moduleFilter={graphModuleFilter}
+                onApplyModuleFilter={handleApplyModuleFilter}
+                onResetOverview={handleResetOverview}
+                onSelectSymbol={handleFocusSymbol}
+              />
             </div>
           </div>
         )}
