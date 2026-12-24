@@ -1,0 +1,1235 @@
+{
+  "benchmark_name": "patchscope-starlette-symbol-v1.0",
+  "ground_truth_method": "independent_python_ast_static_oracle",
+  "target_repo": "encode/starlette",
+  "target_commit": "9774b08ef457e91e37e38c8a1abbfa3510427f21",
+  "total_cases": 60,
+  "scope_note": "独立 Python AST 语义分析提取 starlette/ 业务目录内的真实引用文件集合（不含 tests/ 与 docs/）",
+  "cases": [
+    {
+      "case_id": "STAR-SYM-001",
+      "file_path": "starlette/_exception_handler.py",
+      "qualname": "wrap_app_handling_exceptions",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 23,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/middleware/exceptions.py",
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/exceptions.py:6 import wrap_app_handling_exceptions",
+        "starlette/middleware/exceptions.py:63 use wrap_app_handling_exceptions",
+        "starlette/routing.py:16 import wrap_app_handling_exceptions",
+        "starlette/routing.py:65 use wrap_app_handling_exceptions",
+        "starlette/routing.py:84 use wrap_app_handling_exceptions"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-002",
+      "file_path": "starlette/_exception_handler.py",
+      "qualname": "_lookup_exception_handler",
+      "kind": "function",
+      "category": "internal_func",
+      "def_line": 16,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/_exception_handler.py"
+      ],
+      "sample_evidences": [
+        "starlette/_exception_handler.py:50 internal _lookup_exception_handler"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-003",
+      "file_path": "starlette/_utils.py",
+      "qualname": "is_async_callable",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 64,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/_exception_handler.py",
+        "starlette/authentication.py",
+        "starlette/background.py",
+        "starlette/endpoints.py",
+        "starlette/middleware/errors.py",
+        "starlette/routing.py",
+        "starlette/testclient.py"
+      ],
+      "sample_evidences": [
+        "starlette/_exception_handler.py:5 import is_async_callable",
+        "starlette/_exception_handler.py:58 use is_async_callable",
+        "starlette/authentication.py:9 import is_async_callable",
+        "starlette/authentication.py:60 use is_async_callable",
+        "starlette/background.py:6 import is_async_callable",
+        "starlette/background.py:17 use is_async_callable",
+        "starlette/endpoints.py:8 import is_async_callable",
+        "starlette/endpoints.py:41 use is_async_callable"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-004",
+      "file_path": "starlette/_utils.py",
+      "qualname": "get_route_path",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 140,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/routing.py",
+        "starlette/staticfiles.py"
+      ],
+      "sample_evidences": [
+        "starlette/routing.py:17 import get_route_path",
+        "starlette/routing.py:712 use get_route_path",
+        "starlette/routing.py:247 use get_route_path",
+        "starlette/routing.py:332 use get_route_path",
+        "starlette/routing.py:400 use get_route_path",
+        "starlette/staticfiles.py:13 import get_route_path",
+        "starlette/staticfiles.py:112 use get_route_path"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-005",
+      "file_path": "starlette/_utils.py",
+      "qualname": "parse_host_header",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 118,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/datastructures.py",
+        "starlette/middleware/trustedhost.py",
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/datastructures.py:8 import parse_host_header",
+        "starlette/datastructures.py:46 use parse_host_header",
+        "starlette/middleware/trustedhost.py:5 import parse_host_header",
+        "starlette/middleware/trustedhost.py:41 use parse_host_header",
+        "starlette/routing.py:17 import parse_host_header",
+        "starlette/routing.py:483 use parse_host_header"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-006",
+      "file_path": "starlette/concurrency.py",
+      "qualname": "run_in_threadpool",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 32,
+      "def_col": 11,
+      "expected_ref_files": [
+        "starlette/_exception_handler.py",
+        "starlette/background.py",
+        "starlette/datastructures.py",
+        "starlette/endpoints.py",
+        "starlette/middleware/errors.py",
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/_exception_handler.py:6 import run_in_threadpool",
+        "starlette/_exception_handler.py:61 use run_in_threadpool",
+        "starlette/background.py:7 import run_in_threadpool",
+        "starlette/background.py:23 use run_in_threadpool",
+        "starlette/datastructures.py:9 import run_in_threadpool",
+        "starlette/datastructures.py:464 use run_in_threadpool",
+        "starlette/datastructures.py:457 use run_in_threadpool",
+        "starlette/datastructures.py:470 use run_in_threadpool"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-007",
+      "file_path": "starlette/concurrency.py",
+      "qualname": "iterate_in_threadpool",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 51,
+      "def_col": 11,
+      "expected_ref_files": [
+        "starlette/responses.py"
+      ],
+      "sample_evidences": [
+        "starlette/responses.py:23 import iterate_in_threadpool",
+        "starlette/responses.py:238 use iterate_in_threadpool"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-008",
+      "file_path": "starlette/concurrency.py",
+      "qualname": "run_until_first_complete",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 16,
+      "def_col": 11,
+      "expected_ref_files": [],
+      "sample_evidences": []
+    },
+    {
+      "case_id": "STAR-SYM-009",
+      "file_path": "starlette/authentication.py",
+      "qualname": "has_required_scope",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 18,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/authentication.py"
+      ],
+      "sample_evidences": [
+        "starlette/authentication.py:53 internal has_required_scope",
+        "starlette/authentication.py:69 internal has_required_scope",
+        "starlette/authentication.py:88 internal has_required_scope"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-010",
+      "file_path": "starlette/authentication.py",
+      "qualname": "requires",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 25,
+      "def_col": 5,
+      "expected_ref_files": [],
+      "sample_evidences": []
+    },
+    {
+      "case_id": "STAR-SYM-011",
+      "file_path": "starlette/requests.py",
+      "qualname": "cookie_parser",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 46,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/requests.py"
+      ],
+      "sample_evidences": [
+        "starlette/requests.py:156 internal cookie_parser"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-012",
+      "file_path": "starlette/routing.py",
+      "qualname": "request_response",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 47,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/routing.py:222 internal request_response"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-013",
+      "file_path": "starlette/routing.py",
+      "qualname": "websocket_session",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 70,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/routing.py:318 internal websocket_session"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-014",
+      "file_path": "starlette/routing.py",
+      "qualname": "compile_path",
+      "kind": "function",
+      "category": "top_level",
+      "def_line": 111,
+      "def_col": 5,
+      "expected_ref_files": [
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/routing.py:242 internal compile_path",
+        "starlette/routing.py:327 internal compile_path",
+        "starlette/routing.py:390 internal compile_path",
+        "starlette/routing.py:474 internal compile_path"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-015",
+      "file_path": "starlette/applications.py",
+      "qualname": "Starlette",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 20,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/requests.py"
+      ],
+      "sample_evidences": [
+        "starlette/requests.py:20 import Starlette",
+        "starlette/requests.py:199 use Starlette"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-016",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "URL",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 25,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/datastructures.py",
+        "starlette/middleware/httpsredirect.py",
+        "starlette/middleware/opentelemetry.py",
+        "starlette/middleware/trustedhost.py",
+        "starlette/requests.py",
+        "starlette/responses.py",
+        "starlette/routing.py",
+        "starlette/staticfiles.py",
+        "starlette/templating.py"
+      ],
+      "sample_evidences": [
+        "starlette/datastructures.py:115 internal URL",
+        "starlette/datastructures.py:143 internal URL",
+        "starlette/datastructures.py:149 internal URL",
+        "starlette/datastructures.py:153 internal URL",
+        "starlette/datastructures.py:189 internal URL",
+        "starlette/datastructures.py:202 internal URL",
+        "starlette/datastructures.py:189 internal URL",
+        "starlette/datastructures.py:191 internal URL"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-017",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "URLPath",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 175,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/applications.py",
+        "starlette/datastructures.py",
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/applications.py:6 import URLPath",
+        "starlette/applications.py:89 use URLPath",
+        "starlette/datastructures.py:181 internal URLPath",
+        "starlette/routing.py:20 import URLPath",
+        "starlette/routing.py:173 use URLPath",
+        "starlette/routing.py:262 use URLPath",
+        "starlette/routing.py:344 use URLPath",
+        "starlette/routing.py:429 use URLPath"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-018",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "Address",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 13,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/requests.py"
+      ],
+      "sample_evidences": [
+        "starlette/requests.py:12 import Address",
+        "starlette/requests.py:162 use Address",
+        "starlette/requests.py:166 use Address"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-019",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "Headers",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 500,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/datastructures.py",
+        "starlette/formparsers.py",
+        "starlette/middleware/body_limit.py",
+        "starlette/middleware/cors.py",
+        "starlette/middleware/gzip.py",
+        "starlette/middleware/trustedhost.py",
+        "starlette/requests.py",
+        "starlette/responses.py",
+        "starlette/routing.py",
+        "starlette/staticfiles.py"
+      ],
+      "sample_evidences": [
+        "starlette/datastructures.py:577 internal Headers",
+        "starlette/datastructures.py:421 internal Headers",
+        "starlette/datastructures.py:426 internal Headers",
+        "starlette/datastructures.py:565 internal Headers",
+        "starlette/formparsers.py:10 import Headers",
+        "starlette/formparsers.py:63 use Headers",
+        "starlette/formparsers.py:157 use Headers",
+        "starlette/formparsers.py:239 use Headers"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-020",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "MutableHeaders",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 577,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/datastructures.py",
+        "starlette/middleware/cors.py",
+        "starlette/middleware/gzip.py",
+        "starlette/middleware/sessions.py",
+        "starlette/responses.py"
+      ],
+      "sample_evidences": [
+        "starlette/datastructures.py:541 internal MutableHeaders",
+        "starlette/datastructures.py:614 internal MutableHeaders",
+        "starlette/datastructures.py:620 internal MutableHeaders",
+        "starlette/datastructures.py:542 internal MutableHeaders",
+        "starlette/middleware/cors.py:7 import MutableHeaders",
+        "starlette/middleware/cors.py:157 use MutableHeaders",
+        "starlette/middleware/cors.py:175 use MutableHeaders",
+        "starlette/middleware/gzip.py:9 import MutableHeaders"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-021",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "QueryParams",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 378,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/requests.py"
+      ],
+      "sample_evidences": [
+        "starlette/requests.py:12 import QueryParams",
+        "starlette/requests.py:139 use QueryParams",
+        "starlette/requests.py:141 use QueryParams"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-022",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "FormData",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 482,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/datastructures.py",
+        "starlette/formparsers.py",
+        "starlette/requests.py"
+      ],
+      "sample_evidences": [
+        "starlette/datastructures.py:489 internal FormData",
+        "starlette/formparsers.py:10 import FormData",
+        "starlette/formparsers.py:108 use FormData",
+        "starlette/formparsers.py:250 use FormData",
+        "starlette/formparsers.py:146 use FormData",
+        "starlette/formparsers.py:301 use FormData",
+        "starlette/requests.py:12 import FormData",
+        "starlette/requests.py:274 use FormData"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-023",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "UploadFile",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 410,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/datastructures.py",
+        "starlette/formparsers.py"
+      ],
+      "sample_evidences": [
+        "starlette/datastructures.py:482 internal UploadFile",
+        "starlette/datastructures.py:490 internal UploadFile",
+        "starlette/datastructures.py:496 internal UploadFile",
+        "starlette/datastructures.py:489 internal UploadFile",
+        "starlette/datastructures.py:489 internal UploadFile",
+        "starlette/formparsers.py:10 import UploadFile",
+        "starlette/formparsers.py:44 use UploadFile",
+        "starlette/formparsers.py:235 use UploadFile"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-024",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "Secret",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 205,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/middleware/sessions.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/sessions.py:11 import Secret",
+        "starlette/middleware/sessions.py:20 use Secret"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-025",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "State",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 664,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/applications.py",
+        "starlette/requests.py"
+      ],
+      "sample_evidences": [
+        "starlette/applications.py:6 import State",
+        "starlette/applications.py:56 use State",
+        "starlette/requests.py:12 import State",
+        "starlette/requests.py:77 use State",
+        "starlette/requests.py:77 use State",
+        "starlette/requests.py:195 use State"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-026",
+      "file_path": "starlette/requests.py",
+      "qualname": "HTTPConnection",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 80,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/authentication.py",
+        "starlette/middleware/authentication.py",
+        "starlette/middleware/sessions.py",
+        "starlette/requests.py",
+        "starlette/websockets.py"
+      ],
+      "sample_evidences": [
+        "starlette/authentication.py:11 import HTTPConnection",
+        "starlette/authentication.py:18 use HTTPConnection",
+        "starlette/authentication.py:106 use HTTPConnection",
+        "starlette/middleware/authentication.py:11 import HTTPConnection",
+        "starlette/middleware/authentication.py:34 use HTTPConnection",
+        "starlette/middleware/authentication.py:51 use HTTPConnection",
+        "starlette/middleware/authentication.py:25 use HTTPConnection",
+        "starlette/middleware/authentication.py:21 use HTTPConnection"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-027",
+      "file_path": "starlette/requests.py",
+      "qualname": "Request",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 214,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/_exception_handler.py",
+        "starlette/applications.py",
+        "starlette/authentication.py",
+        "starlette/endpoints.py",
+        "starlette/middleware/base.py",
+        "starlette/middleware/errors.py",
+        "starlette/middleware/exceptions.py",
+        "starlette/routing.py",
+        "starlette/schemas.py",
+        "starlette/templating.py",
+        "starlette/types.py"
+      ],
+      "sample_evidences": [
+        "starlette/_exception_handler.py:8 import Request",
+        "starlette/_exception_handler.py:23 use Request",
+        "starlette/applications.py:11 import Request",
+        "starlette/applications.py:119 use Request",
+        "starlette/authentication.py:11 import Request",
+        "starlette/authentication.py:65 use Request",
+        "starlette/authentication.py:84 use Request",
+        "starlette/endpoints.py:11 import Request"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-028",
+      "file_path": "starlette/responses.py",
+      "qualname": "Response",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 29,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/applications.py",
+        "starlette/endpoints.py",
+        "starlette/middleware/authentication.py",
+        "starlette/middleware/base.py",
+        "starlette/middleware/cors.py",
+        "starlette/middleware/errors.py",
+        "starlette/middleware/exceptions.py",
+        "starlette/middleware/trustedhost.py",
+        "starlette/responses.py",
+        "starlette/routing.py",
+        "starlette/schemas.py",
+        "starlette/staticfiles.py",
+        "starlette/types.py",
+        "starlette/websockets.py"
+      ],
+      "sample_evidences": [
+        "starlette/applications.py:12 import Response",
+        "starlette/applications.py:119 use Response",
+        "starlette/applications.py:119 use Response",
+        "starlette/endpoints.py:12 import Response",
+        "starlette/endpoints.py:48 use Response",
+        "starlette/middleware/authentication.py:12 import Response",
+        "starlette/middleware/authentication.py:51 use Response",
+        "starlette/middleware/authentication.py:25 use Response"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-029",
+      "file_path": "starlette/responses.py",
+      "qualname": "PlainTextResponse",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 179,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/endpoints.py",
+        "starlette/middleware/authentication.py",
+        "starlette/middleware/body_limit.py",
+        "starlette/middleware/cors.py",
+        "starlette/middleware/errors.py",
+        "starlette/middleware/exceptions.py",
+        "starlette/middleware/httpsredirect.py",
+        "starlette/middleware/trustedhost.py",
+        "starlette/responses.py",
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/endpoints.py:12 import PlainTextResponse",
+        "starlette/endpoints.py:55 use PlainTextResponse",
+        "starlette/middleware/authentication.py:12 import PlainTextResponse",
+        "starlette/middleware/authentication.py:52 use PlainTextResponse",
+        "starlette/middleware/body_limit.py:7 import PlainTextResponse",
+        "starlette/middleware/body_limit.py:93 use PlainTextResponse",
+        "starlette/middleware/body_limit.py:119 use PlainTextResponse",
+        "starlette/middleware/cors.py:8 import PlainTextResponse"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-030",
+      "file_path": "starlette/responses.py",
+      "qualname": "RedirectResponse",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 206,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/authentication.py",
+        "starlette/middleware/httpsredirect.py",
+        "starlette/middleware/trustedhost.py",
+        "starlette/routing.py",
+        "starlette/staticfiles.py"
+      ],
+      "sample_evidences": [
+        "starlette/authentication.py:12 import RedirectResponse",
+        "starlette/authentication.py:73 use RedirectResponse",
+        "starlette/authentication.py:92 use RedirectResponse",
+        "starlette/middleware/httpsredirect.py:2 import RedirectResponse",
+        "starlette/middleware/httpsredirect.py:19 use RedirectResponse",
+        "starlette/middleware/trustedhost.py:7 import RedirectResponse",
+        "starlette/middleware/trustedhost.py:63 use RedirectResponse",
+        "starlette/routing.py:25 import RedirectResponse"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-031",
+      "file_path": "starlette/responses.py",
+      "qualname": "StreamingResponse",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 224,
+      "def_col": 7,
+      "expected_ref_files": [],
+      "sample_evidences": []
+    },
+    {
+      "case_id": "STAR-SYM-032",
+      "file_path": "starlette/responses.py",
+      "qualname": "FileResponse",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 298,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/staticfiles.py"
+      ],
+      "sample_evidences": [
+        "starlette/staticfiles.py:16 import FileResponse",
+        "starlette/staticfiles.py:190 use FileResponse",
+        "starlette/staticfiles.py:157 use FileResponse"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-033",
+      "file_path": "starlette/routing.py",
+      "qualname": "Router",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 579,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/applications.py",
+        "starlette/requests.py",
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/applications.py:13 import Router",
+        "starlette/applications.py:57 use Router",
+        "starlette/requests.py:22 import Router",
+        "starlette/requests.py:199 use Router",
+        "starlette/routing.py:566 internal Router",
+        "starlette/routing.py:382 internal Router",
+        "starlette/routing.py:731 internal Router"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-034",
+      "file_path": "starlette/routing.py",
+      "qualname": "BaseRoute",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 169,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/applications.py",
+        "starlette/routing.py",
+        "starlette/schemas.py"
+      ],
+      "sample_evidences": [
+        "starlette/applications.py:13 import BaseRoute",
+        "starlette/applications.py:86 use BaseRoute",
+        "starlette/applications.py:26 use BaseRoute",
+        "starlette/routing.py:199 internal BaseRoute",
+        "starlette/routing.py:299 internal BaseRoute",
+        "starlette/routing.py:365 internal BaseRoute",
+        "starlette/routing.py:468 internal BaseRoute",
+        "starlette/routing.py:393 internal BaseRoute"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-035",
+      "file_path": "starlette/routing.py",
+      "qualname": "Route",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 199,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/routing.py",
+        "starlette/schemas.py"
+      ],
+      "sample_evidences": [
+        "starlette/routing.py:749 internal Route",
+        "starlette/routing.py:286 internal Route",
+        "starlette/schemas.py:10 import Route",
+        "starlette/schemas.py:70 use Route"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-036",
+      "file_path": "starlette/routing.py",
+      "qualname": "Mount",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 365,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/middleware/opentelemetry.py",
+        "starlette/routing.py",
+        "starlette/schemas.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/opentelemetry.py:14 import Mount",
+        "starlette/middleware/opentelemetry.py:113 use Mount",
+        "starlette/routing.py:734 internal Mount",
+        "starlette/routing.py:460 internal Mount",
+        "starlette/schemas.py:10 import Mount",
+        "starlette/schemas.py:54 use Mount",
+        "starlette/schemas.py:56 use Mount"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-037",
+      "file_path": "starlette/middleware/__init__.py",
+      "qualname": "Middleware",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 21,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/applications.py",
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/applications.py:7 import Middleware",
+        "starlette/applications.py:74 use Middleware",
+        "starlette/applications.py:78 use Middleware",
+        "starlette/applications.py:107 use Middleware",
+        "starlette/applications.py:27 use Middleware",
+        "starlette/applications.py:76 use Middleware",
+        "starlette/routing.py:22 import Middleware",
+        "starlette/routing.py:208 use Middleware"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-038",
+      "file_path": "starlette/middleware/errors.py",
+      "qualname": "ServerErrorMiddleware",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 127,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/applications.py"
+      ],
+      "sample_evidences": [
+        "starlette/applications.py:9 import ServerErrorMiddleware",
+        "starlette/applications.py:74 use ServerErrorMiddleware"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-039",
+      "file_path": "starlette/exceptions.py",
+      "qualname": "HTTPException",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 7,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/_exception_handler.py",
+        "starlette/authentication.py",
+        "starlette/endpoints.py",
+        "starlette/middleware/body_limit.py",
+        "starlette/middleware/exceptions.py",
+        "starlette/requests.py",
+        "starlette/routing.py",
+        "starlette/staticfiles.py"
+      ],
+      "sample_evidences": [
+        "starlette/_exception_handler.py:7 import HTTPException",
+        "starlette/_exception_handler.py:46 use HTTPException",
+        "starlette/authentication.py:10 import HTTPException",
+        "starlette/authentication.py:74 use HTTPException",
+        "starlette/authentication.py:93 use HTTPException",
+        "starlette/endpoints.py:10 import HTTPException",
+        "starlette/endpoints.py:54 use HTTPException",
+        "starlette/middleware/body_limit.py:6 import HTTPException"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-040",
+      "file_path": "starlette/exceptions.py",
+      "qualname": "WebSocketException",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 23,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/middleware/exceptions.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/exceptions.py:11 import WebSocketException",
+        "starlette/middleware/exceptions.py:30 use WebSocketException",
+        "starlette/middleware/exceptions.py:72 use WebSocketException"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-041",
+      "file_path": "starlette/exceptions.py",
+      "qualname": "StarletteDeprecationWarning",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 36,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/concurrency.py",
+        "starlette/middleware/wsgi.py",
+        "starlette/routing.py",
+        "starlette/status.py",
+        "starlette/testclient.py"
+      ],
+      "sample_evidences": [
+        "starlette/concurrency.py:10 import StarletteDeprecationWarning",
+        "starlette/concurrency.py:19 use StarletteDeprecationWarning",
+        "starlette/middleware/wsgi.py:15 import StarletteDeprecationWarning",
+        "starlette/middleware/wsgi.py:21 use StarletteDeprecationWarning",
+        "starlette/routing.py:21 import StarletteDeprecationWarning",
+        "starlette/routing.py:603 use StarletteDeprecationWarning",
+        "starlette/routing.py:609 use StarletteDeprecationWarning",
+        "starlette/status.py:13 import StarletteDeprecationWarning"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-042",
+      "file_path": "starlette/routing.py",
+      "qualname": "NoMatchFound",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 30,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/routing.py:454 internal NoMatchFound",
+        "starlette/routing.py:520 internal NoMatchFound",
+        "starlette/routing.py:643 internal NoMatchFound",
+        "starlette/routing.py:267 internal NoMatchFound",
+        "starlette/routing.py:349 internal NoMatchFound",
+        "starlette/routing.py:641 internal NoMatchFound",
+        "starlette/routing.py:452 internal NoMatchFound",
+        "starlette/routing.py:518 internal NoMatchFound"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-043",
+      "file_path": "starlette/routing.py",
+      "qualname": "Match",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 41,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/routing.py:170 internal Match",
+        "starlette/routing.py:244 internal Match",
+        "starlette/routing.py:329 internal Match",
+        "starlette/routing.py:396 internal Match",
+        "starlette/routing.py:480 internal Match",
+        "starlette/routing.py:186 internal Match",
+        "starlette/routing.py:260 internal Match",
+        "starlette/routing.py:342 internal Match"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-044",
+      "file_path": "starlette/authentication.py",
+      "qualname": "AuthenticationError",
+      "kind": "class",
+      "category": "exception_class",
+      "def_line": 101,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/middleware/authentication.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/authentication.py:5 import AuthenticationError",
+        "starlette/middleware/authentication.py:37 use AuthenticationError",
+        "starlette/middleware/authentication.py:25 use AuthenticationError",
+        "starlette/middleware/authentication.py:21 use AuthenticationError"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-045",
+      "file_path": "starlette/websockets.py",
+      "qualname": "WebSocket",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 32,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/_exception_handler.py",
+        "starlette/authentication.py",
+        "starlette/endpoints.py",
+        "starlette/middleware/exceptions.py",
+        "starlette/routing.py",
+        "starlette/types.py"
+      ],
+      "sample_evidences": [
+        "starlette/_exception_handler.py:10 import WebSocket",
+        "starlette/_exception_handler.py:23 use WebSocket",
+        "starlette/authentication.py:13 import WebSocket",
+        "starlette/authentication.py:48 use WebSocket",
+        "starlette/endpoints.py:14 import WebSocket",
+        "starlette/endpoints.py:71 use WebSocket",
+        "starlette/endpoints.py:91 use WebSocket",
+        "starlette/endpoints.py:119 use WebSocket"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-046",
+      "file_path": "starlette/websockets.py",
+      "qualname": "WebSocketClose",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 196,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/routing.py",
+        "starlette/staticfiles.py"
+      ],
+      "sample_evidences": [
+        "starlette/routing.py:27 import WebSocketClose",
+        "starlette/routing.py:624 use WebSocketClose",
+        "starlette/routing.py:191 use WebSocketClose",
+        "starlette/staticfiles.py:18 import WebSocketClose",
+        "starlette/staticfiles.py:93 use WebSocketClose"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-047",
+      "file_path": "starlette/convertors.py",
+      "qualname": "Convertor",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 10,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/convertors.py",
+        "starlette/routing.py"
+      ],
+      "sample_evidences": [
+        "starlette/convertors.py:20 internal Convertor",
+        "starlette/convertors.py:33 internal Convertor",
+        "starlette/convertors.py:43 internal Convertor",
+        "starlette/convertors.py:55 internal Convertor",
+        "starlette/convertors.py:69 internal Convertor",
+        "starlette/convertors.py:79 internal Convertor",
+        "starlette/convertors.py:88 internal Convertor",
+        "starlette/routing.py:19 import Convertor"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-048",
+      "file_path": "starlette/background.py",
+      "qualname": "BackgroundTask",
+      "kind": "class",
+      "category": "core_class",
+      "def_line": 12,
+      "def_col": 7,
+      "expected_ref_files": [
+        "starlette/background.py",
+        "starlette/responses.py",
+        "starlette/templating.py"
+      ],
+      "sample_evidences": [
+        "starlette/background.py:26 internal BackgroundTask",
+        "starlette/background.py:31 internal BackgroundTask",
+        "starlette/background.py:27 internal BackgroundTask",
+        "starlette/responses.py:22 import BackgroundTask",
+        "starlette/responses.py:39 use BackgroundTask",
+        "starlette/responses.py:192 use BackgroundTask",
+        "starlette/responses.py:212 use BackgroundTask",
+        "starlette/responses.py:233 use BackgroundTask"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-049",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "MutableHeaders.add_vary_header",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 657,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/middleware/gzip.py",
+        "starlette/middleware/sessions.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/gzip.py:137 headers.add_vary_header",
+        "starlette/middleware/gzip.py:150 headers.add_vary_header",
+        "starlette/middleware/sessions.py:66 headers.add_vary_header"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-050",
+      "file_path": "starlette/datastructures.py",
+      "qualname": "Headers.mutablecopy",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 541,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/datastructures.py"
+      ],
+      "sample_evidences": [
+        "starlette/datastructures.py:623 self.mutablecopy"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-051",
+      "file_path": "starlette/middleware/cors.py",
+      "qualname": "CORSMiddleware.is_allowed_origin",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 93,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/middleware/cors.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/cors.py:111 self.is_allowed_origin",
+        "starlette/middleware/cors.py:167 self.is_allowed_origin"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-052",
+      "file_path": "starlette/middleware/cors.py",
+      "qualname": "CORSMiddleware.allow_explicit_origin",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 175,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/middleware/cors.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/cors.py:164 self.allow_explicit_origin",
+        "starlette/middleware/cors.py:168 self.allow_explicit_origin"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-053",
+      "file_path": "starlette/middleware/cors.py",
+      "qualname": "CORSMiddleware.preflight_response",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 102,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/middleware/cors.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/cors.py:87 self.preflight_response"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-054",
+      "file_path": "starlette/middleware/cors.py",
+      "qualname": "CORSMiddleware.simple_response",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 147,
+      "def_col": 15,
+      "expected_ref_files": [
+        "starlette/middleware/cors.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/cors.py:91 self.simple_response"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-055",
+      "file_path": "starlette/responses.py",
+      "qualname": "Response.init_headers",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 55,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/responses.py"
+      ],
+      "sample_evidences": [
+        "starlette/responses.py:46 self.init_headers",
+        "starlette/responses.py:242 self.init_headers",
+        "starlette/responses.py:320 self.init_headers"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-056",
+      "file_path": "starlette/responses.py",
+      "qualname": "Response.render",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 48,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/responses.py"
+      ],
+      "sample_evidences": [
+        "starlette/responses.py:45 self.render"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-057",
+      "file_path": "starlette/responses.py",
+      "qualname": "FileResponse.set_stat_headers",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 333,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/responses.py"
+      ],
+      "sample_evidences": [
+        "starlette/responses.py:331 self.set_stat_headers",
+        "starlette/responses.py:353 self.set_stat_headers"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-058",
+      "file_path": "starlette/middleware/sessions.py",
+      "qualname": "Session.mark_modified",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 101,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/middleware/sessions.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/sessions.py:106 self.mark_modified",
+        "starlette/middleware/sessions.py:110 self.mark_modified",
+        "starlette/middleware/sessions.py:114 self.mark_modified",
+        "starlette/middleware/sessions.py:123 self.mark_modified",
+        "starlette/middleware/sessions.py:132 self.mark_modified",
+        "starlette/middleware/sessions.py:136 self.mark_modified",
+        "starlette/middleware/sessions.py:128 self.mark_modified"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-059",
+      "file_path": "starlette/middleware/sessions.py",
+      "qualname": "Session.mark_accessed",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 98,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/requests.py"
+      ],
+      "sample_evidences": [
+        "starlette/requests.py:175 session.mark_accessed"
+      ]
+    },
+    {
+      "case_id": "STAR-SYM-060",
+      "file_path": "starlette/middleware/exceptions.py",
+      "qualname": "ExceptionMiddleware.add_exception_handler",
+      "kind": "method",
+      "category": "core_method",
+      "def_line": 36,
+      "def_col": 9,
+      "expected_ref_files": [
+        "starlette/middleware/exceptions.py"
+      ],
+      "sample_evidences": [
+        "starlette/middleware/exceptions.py:34 self.add_exception_handler"
+      ]
+    }
+  ]
+}

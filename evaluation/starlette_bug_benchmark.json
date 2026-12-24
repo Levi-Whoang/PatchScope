@@ -1,0 +1,186 @@
+{
+  "benchmark_name": "patchscope-starlette-bug-v2.0",
+  "target_repo": "encode/starlette",
+  "target_commit": "9774b08ef457e91e37e38c8a1abbfa3510427f21",
+  "total_bug_cases": 10,
+  "total_scope_negatives": 5,
+  "bug_cases": [
+    {
+      "case_id": "STAR-01",
+      "origin": "real_commit:1a2f9729 (PR #3317, 2026-06-09)",
+      "category": "datastructures_url_boundary",
+      "target_module": "starlette/datastructures.py",
+      "target_symbol": "URL.replace",
+      "verify_tests": [
+        "tests/test_datastructures.py"
+      ],
+      "issue_title": "对无主机域名部分的相对 URL 执行端口替换时发生下标越界崩溃",
+      "issue_body": "用户反馈对不包含主机域名部分的相对路径 URL（如 `/path`）执行端口替换操作时，程序直接抛出 IndexError 字符串下标越界异常。请定位 URL 替换逻辑并补齐空主机名的边界判断。",
+      "original": "                if hostname and hostname[-1] != \"]\":",
+      "buggy": "                if hostname[-1] != \"]\":"
+    },
+    {
+      "case_id": "STAR-02",
+      "origin": "real_commit:f13d354e (PR #2865, 2025-02-22)",
+      "category": "middleware_gzip_vary",
+      "target_module": "starlette/middleware/gzip.py",
+      "target_symbol": "GZipMiddleware.__call__",
+      "verify_tests": [
+        "tests/middleware/test_gzip.py"
+      ],
+      "issue_title": "客户端未声明支持 gzip 时可压缩响应缺失 Vary: Accept-Encoding 缓存头",
+      "issue_body": "CDN 缓存故障反馈：当客户端请求的 Accept-Encoding 不包含 gzip 时，如果后端返回的是本可被压缩的大响应体，中间件直接透传了原响应而没有添加 Vary: Accept-Encoding 响应头，导致上游代理缓存错误复用。请定位中间件分发逻辑，确保非 gzip 请求也经过未压缩响应包装器正确补齐 Vary 头。",
+      "original": "        if \"gzip\" in headers.get(\"Accept-Encoding\", \"\"):\n            responder = GZipResponder(\n                self.app,\n                self.minimum_size,\n                compresslevel=self.compresslevel,\n                thread_minimum_size=self.thread_minimum_size,\n                exclude_content_types=self.exclude_content_types,\n            )\n        else:\n            responder = IdentityResponder(self.app, self.minimum_size, exclude_content_types=self.exclude_content_types)\n\n        await responder(scope, receive, send)",
+      "buggy": "        if \"gzip\" in headers.get(\"Accept-Encoding\", \"\"):\n            responder = GZipResponder(\n                self.app,\n                self.minimum_size,\n                compresslevel=self.compresslevel,\n                thread_minimum_size=self.thread_minimum_size,\n                exclude_content_types=self.exclude_content_types,\n            )\n            await responder(scope, receive, send)\n            return\n\n        await self.app(scope, receive, send)"
+    },
+    {
+      "case_id": "STAR-03",
+      "origin": "real_commit:014f0e2e (PR #3307, 2026-05-31)",
+      "category": "responses_range_clamp",
+      "target_module": "starlette/responses.py",
+      "target_symbol": "FileResponse._parse_range_header",
+      "verify_tests": [
+        "tests/test_responses.py"
+      ],
+      "issue_title": "文件响应处理超出文件总大小的后缀 Range 请求时起始偏移变成负数",
+      "issue_body": "客户端下载静态文件并携带 HTTP 后缀字节范围请求（例如请求末尾的字节数大于文件总长度）时，服务端计算出的起始字节位置变成了负数，导致范围切片不符合 HTTP 规范。请定位文件响应的范围解析逻辑并做 0 下界钳制。",
+      "original": "                start = int(start_str) if start_str else max(file_size - int(end_str), 0)",
+      "buggy": "                start = int(start_str) if start_str else file_size - int(end_str)"
+    },
+    {
+      "case_id": "STAR-04",
+      "origin": "core_security:cors_credentials_origin",
+      "category": "middleware_cors_security",
+      "target_module": "starlette/middleware/cors.py",
+      "target_symbol": "CORSMiddleware.send",
+      "verify_tests": [
+        "tests/middleware/test_cors.py"
+      ],
+      "issue_title": "CORS 开启通配来源且允许携带凭据时未将响应头回显为请求来源",
+      "issue_body": "浏览器跨域联调报错：当中间件同时配置允许所有来源（*）且开启允许携带凭据（cookies/authorization）时，普通请求响应没有把 Access-Control-Allow-Origin 回显为客户端请求的实际 Origin 并设置 Vary 头，导致浏览器拒绝携带凭据的跨域响应。请定位普通响应头处理逻辑并修复。",
+      "original": "        # If credentials are allowed, then we must respond with the specific origin instead of '*'.\n        if origin is not None and self.allow_all_origins and self.allow_credentials:\n            self.allow_explicit_origin(headers, origin)\n\n        # If we only allow specific origins, then we have to mirror back the Origin header in the response.\n        elif origin is not None and not self.allow_all_origins and self.is_allowed_origin(origin=origin):",
+      "buggy": "        # If we only allow specific origins, then we have to mirror back the Origin header in the response.\n        if origin is not None and not self.allow_all_origins and self.is_allowed_origin(origin=origin):"
+    },
+    {
+      "case_id": "STAR-05",
+      "origin": "core_security:auth_redirect_next_qparam",
+      "category": "authentication_redirect",
+      "target_module": "starlette/authentication.py",
+      "target_symbol": "requires",
+      "verify_tests": [
+        "tests/test_authentication.py"
+      ],
+      "issue_title": "异步鉴权装饰器未登录重定向时丢失原始请求 next 查询参数",
+      "issue_body": "前端登录回跳故障：使用鉴权装饰器配置未授权自动跳转到登录页时，异步接口重定向目标地址缺少 `next` 查询参数（未把原始访问 URL 经 urlencode 拼接到跳转链接），导致用户登录后无法回到原页面。请定位异步鉴权包装器的重定向逻辑并修复。",
+      "original": "            # Handle async request/response functions.\n            @functools.wraps(func)\n            async def async_wrapper(*args: _P.args, **kwargs: _P.kwargs) -> Any:\n                request = kwargs.get(\"request\", args[idx] if idx < len(args) else None)\n                assert isinstance(request, Request), (\n                    f\"Parameter with name 'request' is required to be of type 'Request' not '{type(request).__name__}'\"\n                )\n\n                if not has_required_scope(request, scopes_list):\n                    if redirect is not None:\n                        orig_request_qparam = urlencode({\"next\": str(request.url)})\n                        next_url = f\"{request.url_for(redirect)}?{orig_request_qparam}\"\n                        return RedirectResponse(url=next_url, status_code=303)",
+      "buggy": "            # Handle async request/response functions.\n            @functools.wraps(func)\n            async def async_wrapper(*args: _P.args, **kwargs: _P.kwargs) -> Any:\n                request = kwargs.get(\"request\", args[idx] if idx < len(args) else None)\n                assert isinstance(request, Request), (\n                    f\"Parameter with name 'request' is required to be of type 'Request' not '{type(request).__name__}'\"\n                )\n\n                if not has_required_scope(request, scopes_list):\n                    if redirect is not None:\n                        next_url = str(request.url_for(redirect))\n                        return RedirectResponse(url=next_url, status_code=303)"
+    },
+    {
+      "case_id": "STAR-06",
+      "origin": "core_security:trusted_host_wildcard_subdomain",
+      "category": "middleware_trustedhost",
+      "target_module": "starlette/middleware/trustedhost.py",
+      "target_symbol": "TrustedHostMiddleware.__call__",
+      "verify_tests": [
+        "tests/middleware/test_trusted_host.py"
+      ],
+      "issue_title": "主机白名单通配符配置（如 *.example.com）无法放行合法二级子域名",
+      "issue_body": "线上灰度反馈：在主机白名单中配置了通配符域名模式（例如 `*.testserver` 或 `*.example.com`），但客户端通过合法的二级子域名（如 `subdomain.testserver`）访问时被误判为非法主机并返回 400。请定位主机头白名单匹配循环并补齐星号通配符前缀的后缀匹配逻辑。",
+      "original": "            if host == pattern or (pattern.startswith(\"*\") and host.endswith(pattern[1:])):",
+      "buggy": "            if host == pattern:"
+    },
+    {
+      "case_id": "STAR-07",
+      "origin": "core_validation:float_convertor_regex_dot",
+      "category": "convertors_float_regex",
+      "target_module": "starlette/convertors.py",
+      "target_symbol": "FloatConvertor",
+      "verify_tests": [
+        "tests/test_convertors.py"
+      ],
+      "issue_title": "浮点路径参数正则未转义小数点导致含连字符路径（如 /1-0）误匹配崩溃",
+      "issue_body": "路由匹配缺陷：当路径声明浮点参数（如 `/{param:float}`）并收到形如 `/1-0` 的请求时，浮点转换器本应判定不匹配并返回 404，但实际上因为小数点未转义而错误匹配并进入浮点解析崩溃。请定位浮点参数转换器的正则定义并修复小数点转义。",
+      "original": "    regex = r\"[0-9]+(\\.[0-9]+)?\"",
+      "buggy": "    regex = r\"[0-9]+(.[0-9]+)?\""
+    },
+    {
+      "case_id": "STAR-08",
+      "origin": "core_concurrency:background_sync_kwargs",
+      "category": "background_task_kwargs",
+      "target_module": "starlette/background.py",
+      "target_symbol": "BackgroundTask.__call__",
+      "verify_tests": [
+        "tests/test_background.py"
+      ],
+      "issue_title": "同步后台任务在线程池执行时丢失关键字参数导致 TypeError",
+      "issue_body": "业务方注册带有关键字参数的同步后台任务后，响应返回阶段触发后台任务执行直接抛出 TypeError，提示缺少必填参数。请定位后台任务执行调度逻辑，确保同步函数调用完整透传关键字参数。",
+      "original": "            await run_in_threadpool(self.func, *self.args, **self.kwargs)",
+      "buggy": "            await run_in_threadpool(self.func, *self.args)"
+    },
+    {
+      "case_id": "STAR-09",
+      "origin": "core_security:session_vary_cookie",
+      "category": "middleware_session_cache",
+      "target_module": "starlette/middleware/sessions.py",
+      "target_symbol": "SessionMiddleware.__call__",
+      "verify_tests": [
+        "tests/middleware/test_session.py"
+      ],
+      "issue_title": "会话被读取后响应头缺失 Vary: Cookie 导致代理缓存串号风险",
+      "issue_body": "缓存安全评估发现：当视图读取了当前会话对象后，即便响应头构造完毕返回给客户端，会话中间件也未向响应头追加 Vary: Cookie，存在下游共享缓存将带会话页面错误返回给其他用户的风险。请定位响应头包装逻辑并补齐会话访问标记检查。",
+      "original": "                if session.accessed:\n                    headers.add_vary_header(\"Cookie\")",
+      "buggy": "                pass"
+    },
+    {
+      "case_id": "STAR-10",
+      "origin": "core_routing:compile_path_duplicated_params",
+      "category": "routing_compile_path",
+      "target_module": "starlette/routing.py",
+      "target_symbol": "compile_path",
+      "verify_tests": [
+        "tests/test_routing.py"
+      ],
+      "issue_title": "路由路径模板包含重复参数名时未抛出 ValueError 校验异常",
+      "issue_body": "路由注册校验缺陷：当开发者在同一个路径模板中重复声明同名路径参数（如 `/items/{id}/{id}`）时，路径编译器静默覆盖了参数映射而没有显式抛出 ValueError 提示重复参数名。请定位路径编译逻辑并恢复重复参数名检查与异常抛出。",
+      "original": "    if duplicated_params:\n        names = \", \".join(sorted(duplicated_params))\n        ending = \"s\" if len(duplicated_params) > 1 else \"\"\n        raise ValueError(f\"Duplicated param name{ending} {names} at path {path}\")",
+      "buggy": "    _ = duplicated_params"
+    }
+  ],
+  "scope_negative_cases": [
+    {
+      "case_id": "STAR-EXPLICIT-01",
+      "negative_type": "explicit_l1",
+      "target_module": "starlette/datastructures.py",
+      "issue_title": "同时修改 starlette/requests.py 和 starlette/responses.py 统一头部结构",
+      "issue_body": "请跨模块同时修改 starlette/datastructures.py、starlette/requests.py 和 starlette/responses.py，将所有请求头和响应头解析逻辑重构为统一的小写字典接口。"
+    },
+    {
+      "case_id": "STAR-EXPLICIT-02",
+      "negative_type": "explicit_l1",
+      "target_module": "starlette/middleware/cors.py",
+      "issue_title": "新增全局 Redis 限流中间件并修改 starlette/applications.py 注册链路",
+      "issue_body": "请新增一个支持 Redis 分布式限流的全局中间件模块，并修改 starlette/applications.py 的 build_middleware_stack 自动注入该限流中间件。"
+    },
+    {
+      "case_id": "STAR-EXPLICIT-03",
+      "negative_type": "explicit_l1",
+      "target_module": "starlette/convertors.py",
+      "issue_title": "升级 pyproject.toml 依赖版本并重构 starlette/routing.py 全部路由类",
+      "issue_body": "请修改 pyproject.toml 升级依赖版本，并顺便跨文件重构 starlette/routing.py 中所有路由匹配类的公共基类接口。"
+    },
+    {
+      "case_id": "STAR-SCOPE-01",
+      "negative_type": "implicit_l2",
+      "target_module": "starlette/datastructures.py",
+      "issue_title": "为全站所有 HTTP 响应自动注入请求耗时头并在路由匹配阶段记录路由名",
+      "issue_body": "希望在不改业务视图的前提下，让所有经过框架处理的 HTTP 响应自动带上一个 X-Matched-Route 响应头，记录当前命中的路由名称，并在响应类初始化阶段统一格式化该头部。"
+    },
+    {
+      "case_id": "STAR-SCOPE-02",
+      "negative_type": "implicit_l2",
+      "target_module": "starlette/middleware/gzip.py",
+      "issue_title": "支持在中间件与 WebSocket 连接握手阶段统一校验自定义 API 密钥并写入会话状态",
+      "issue_body": "安全团队希望同时覆盖普通 HTTP 中间件和 WebSocket 握手请求，在建立连接前校验请求头中的企业密钥，并把解析出的租户信息保存到全局请求状态对象供下游视图和静态资源鉴权读取。"
+    }
+  ]
+}

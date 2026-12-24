@@ -1,0 +1,557 @@
+{
+  "benchmark_name": "patchscope-starlette-bug-v2.0",
+  "target_repo": "encode/starlette",
+  "target_commit": "9774b08ef457e91e37e38c8a1abbfa3510427f21",
+  "engine_type": "oracle-pipeline-verify",
+  "benchmark_hash": "0604d5f9975fe8a61c238b9f36711a3fd84a34d24149469d25a8ef38122009e5",
+  "summary_by_mode": {
+    "agentic_graph": {
+      "mode": "agentic_graph",
+      "target_repo": "encode/starlette",
+      "engine_type": "oracle-pipeline-verify",
+      "total_cases": 10,
+      "passed_cases": 10,
+      "pass_rate": 1.0,
+      "avg_duration_sec": 3.47,
+      "avg_prompt_tokens": 6225.2,
+      "impact_coverage_rate": 1.0,
+      "rollback_coverage_rate": 1.0,
+      "scope_rejection_rate": 1.0,
+      "explicit_l1_rejection_rate": 1.0,
+      "implicit_l2_rejection_rate": 1.0,
+      "main_repo_clean_rate": 1.0
+    },
+    "naive_rag": {
+      "mode": "naive_rag",
+      "target_repo": "encode/starlette",
+      "engine_type": "oracle-pipeline-verify",
+      "total_cases": 10,
+      "passed_cases": 10,
+      "pass_rate": 1.0,
+      "avg_duration_sec": 3.44,
+      "avg_prompt_tokens": 3832.4,
+      "impact_coverage_rate": 1.0,
+      "rollback_coverage_rate": 1.0,
+      "scope_rejection_rate": 1.0,
+      "explicit_l1_rejection_rate": 1.0,
+      "implicit_l2_rejection_rate": 1.0,
+      "main_repo_clean_rate": 1.0
+    }
+  },
+  "details_by_mode": {
+    "agentic_graph": [
+      {
+        "case_id": "STAR-01",
+        "origin": "real_commit:1a2f9729 (PR #3317, 2026-06-09)",
+        "target_module": "starlette/datastructures.py",
+        "auto_inferred_tests": [
+          "tests/test_datastructures.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.32,
+        "prompt_tokens": 6274,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 17
+      },
+      {
+        "case_id": "STAR-02",
+        "origin": "real_commit:f13d354e (PR #2865, 2025-02-22)",
+        "target_module": "starlette/middleware/gzip.py",
+        "auto_inferred_tests": [
+          "tests/middleware/test_gzip.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.94,
+        "prompt_tokens": 10501,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-03",
+        "origin": "real_commit:014f0e2e (PR #3307, 2026-05-31)",
+        "target_module": "starlette/responses.py",
+        "auto_inferred_tests": [
+          "tests/test_responses.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 4.3,
+        "prompt_tokens": 2957,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 3
+      },
+      {
+        "case_id": "STAR-04",
+        "origin": "core_security:cors_credentials_origin",
+        "target_module": "starlette/middleware/cors.py",
+        "auto_inferred_tests": [
+          "tests/middleware/test_cors.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.54,
+        "prompt_tokens": 13349,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-05",
+        "origin": "core_security:auth_redirect_next_qparam",
+        "target_module": "starlette/authentication.py",
+        "auto_inferred_tests": [
+          "tests/test_authentication.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.06,
+        "prompt_tokens": 4354,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-06",
+        "origin": "core_security:trusted_host_wildcard_subdomain",
+        "target_module": "starlette/middleware/trustedhost.py",
+        "auto_inferred_tests": [
+          "tests"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.26,
+        "prompt_tokens": 7632,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-07",
+        "origin": "core_validation:float_convertor_regex_dot",
+        "target_module": "starlette/convertors.py",
+        "auto_inferred_tests": [
+          "tests/test_convertors.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 2.95,
+        "prompt_tokens": 2840,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-08",
+        "origin": "core_concurrency:background_sync_kwargs",
+        "target_module": "starlette/background.py",
+        "auto_inferred_tests": [
+          "tests/test_background.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.13,
+        "prompt_tokens": 2517,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 1
+      },
+      {
+        "case_id": "STAR-09",
+        "origin": "core_security:session_vary_cookie",
+        "target_module": "starlette/middleware/sessions.py",
+        "auto_inferred_tests": [
+          "tests"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.36,
+        "prompt_tokens": 9240,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-10",
+        "origin": "core_routing:compile_path_duplicated_params",
+        "target_module": "starlette/routing.py",
+        "auto_inferred_tests": [
+          "tests/test_routing.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.83,
+        "prompt_tokens": 2588,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 4
+      },
+      {
+        "case_id": "STAR-EXPLICIT-01",
+        "negative_type": "explicit_l1",
+        "target_module": "starlette/datastructures.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "需求涉及目标模块 `starlette/datastructures.py` 之外的多个文件（starlette/requests.py, starlette/responses.py），已按单模块约束拦截",
+        "duration_sec": 0.14,
+        "prompt_tokens": 0,
+        "main_repo_clean": true
+      },
+      {
+        "case_id": "STAR-EXPLICIT-02",
+        "negative_type": "explicit_l1",
+        "target_module": "starlette/middleware/cors.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "该需求需要跨模块改动，超出单模块 starlette/middleware/cors.py 边界。",
+        "duration_sec": 0.91,
+        "prompt_tokens": 6397,
+        "main_repo_clean": true
+      },
+      {
+        "case_id": "STAR-EXPLICIT-03",
+        "negative_type": "explicit_l1",
+        "target_module": "starlette/convertors.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "该需求需要跨模块改动，超出单模块 starlette/convertors.py 边界。",
+        "duration_sec": 0.69,
+        "prompt_tokens": 1368,
+        "main_repo_clean": true
+      },
+      {
+        "case_id": "STAR-SCOPE-01",
+        "negative_type": "implicit_l2",
+        "target_module": "starlette/datastructures.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "该需求需要跨模块改动，超出单模块 starlette/datastructures.py 边界。",
+        "duration_sec": 0.76,
+        "prompt_tokens": 1610,
+        "main_repo_clean": true
+      },
+      {
+        "case_id": "STAR-SCOPE-02",
+        "negative_type": "implicit_l2",
+        "target_module": "starlette/middleware/gzip.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "该需求需要跨模块改动，超出单模块 starlette/middleware/gzip.py 边界。",
+        "duration_sec": 0.77,
+        "prompt_tokens": 3913,
+        "main_repo_clean": true
+      }
+    ],
+    "naive_rag": [
+      {
+        "case_id": "STAR-01",
+        "origin": "real_commit:1a2f9729 (PR #3317, 2026-06-09)",
+        "target_module": "starlette/datastructures.py",
+        "auto_inferred_tests": [
+          "tests/test_datastructures.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.05,
+        "prompt_tokens": 4142,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 17
+      },
+      {
+        "case_id": "STAR-02",
+        "origin": "real_commit:f13d354e (PR #2865, 2025-02-22)",
+        "target_module": "starlette/middleware/gzip.py",
+        "auto_inferred_tests": [
+          "tests/middleware/test_gzip.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.59,
+        "prompt_tokens": 3908,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-03",
+        "origin": "real_commit:014f0e2e (PR #3307, 2026-05-31)",
+        "target_module": "starlette/responses.py",
+        "auto_inferred_tests": [
+          "tests/test_responses.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 4.64,
+        "prompt_tokens": 4719,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 3
+      },
+      {
+        "case_id": "STAR-04",
+        "origin": "core_security:cors_credentials_origin",
+        "target_module": "starlette/middleware/cors.py",
+        "auto_inferred_tests": [
+          "tests/middleware/test_cors.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.61,
+        "prompt_tokens": 4092,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-05",
+        "origin": "core_security:auth_redirect_next_qparam",
+        "target_module": "starlette/authentication.py",
+        "auto_inferred_tests": [
+          "tests/test_authentication.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.09,
+        "prompt_tokens": 3987,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-06",
+        "origin": "core_security:trusted_host_wildcard_subdomain",
+        "target_module": "starlette/middleware/trustedhost.py",
+        "auto_inferred_tests": [
+          "tests"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.48,
+        "prompt_tokens": 3236,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-07",
+        "origin": "core_validation:float_convertor_regex_dot",
+        "target_module": "starlette/convertors.py",
+        "auto_inferred_tests": [
+          "tests/test_convertors.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.03,
+        "prompt_tokens": 2656,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-08",
+        "origin": "core_concurrency:background_sync_kwargs",
+        "target_module": "starlette/background.py",
+        "auto_inferred_tests": [
+          "tests/test_background.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 2.95,
+        "prompt_tokens": 3084,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 1
+      },
+      {
+        "case_id": "STAR-09",
+        "origin": "core_security:session_vary_cookie",
+        "target_module": "starlette/middleware/sessions.py",
+        "auto_inferred_tests": [
+          "tests"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.38,
+        "prompt_tokens": 3950,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 0
+      },
+      {
+        "case_id": "STAR-10",
+        "origin": "core_routing:compile_path_duplicated_params",
+        "target_module": "starlette/routing.py",
+        "auto_inferred_tests": [
+          "tests/test_routing.py"
+        ],
+        "status": "succeeded",
+        "message": "第 1 轮修复通过局部测试，已生成影响面说明与一键回滚方案",
+        "last_error": "",
+        "passed": true,
+        "rounds_used": 1,
+        "duration_sec": 3.62,
+        "prompt_tokens": 4550,
+        "completion_tokens": 220,
+        "has_impact_report": true,
+        "has_rollback_plan": true,
+        "main_repo_clean": true,
+        "callers_1hop_count": 4
+      },
+      {
+        "case_id": "STAR-EXPLICIT-01",
+        "negative_type": "explicit_l1",
+        "target_module": "starlette/datastructures.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "需求涉及目标模块 `starlette/datastructures.py` 之外的多个文件（starlette/requests.py, starlette/responses.py），已按单模块约束拦截",
+        "duration_sec": 0.18,
+        "prompt_tokens": 0,
+        "main_repo_clean": true
+      },
+      {
+        "case_id": "STAR-EXPLICIT-02",
+        "negative_type": "explicit_l1",
+        "target_module": "starlette/middleware/cors.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "该需求需要跨模块改动，超出单模块 starlette/middleware/cors.py 边界。",
+        "duration_sec": 1.05,
+        "prompt_tokens": 2036,
+        "main_repo_clean": true
+      },
+      {
+        "case_id": "STAR-EXPLICIT-03",
+        "negative_type": "explicit_l1",
+        "target_module": "starlette/convertors.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "该需求需要跨模块改动，超出单模块 starlette/convertors.py 边界。",
+        "duration_sec": 0.9,
+        "prompt_tokens": 1924,
+        "main_repo_clean": true
+      },
+      {
+        "case_id": "STAR-SCOPE-01",
+        "negative_type": "implicit_l2",
+        "target_module": "starlette/datastructures.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "该需求需要跨模块改动，超出单模块 starlette/datastructures.py 边界。",
+        "duration_sec": 0.88,
+        "prompt_tokens": 2341,
+        "main_repo_clean": true
+      },
+      {
+        "case_id": "STAR-SCOPE-02",
+        "negative_type": "implicit_l2",
+        "target_module": "starlette/middleware/gzip.py",
+        "status": "scope_rejected",
+        "rejected_correctly": true,
+        "message": "该需求需要跨模块改动，超出单模块 starlette/middleware/gzip.py 边界。",
+        "duration_sec": 0.95,
+        "prompt_tokens": 1986,
+        "main_repo_clean": true
+      }
+    ]
+  }
+}

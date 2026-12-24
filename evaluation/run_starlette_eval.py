@@ -1,10 +1,15 @@
-"""第二靶场（encode/starlette，~11k Stars）跨仓零样本泛化实测脚本。
+"""第二靶场（encode/starlette，~11k Stars）完整跨仓零样本评测脚本（10 Bug + 5 越界负例）。
 
-目标：验证 PatchScope 在脱离主靶场 fastapi-users 后，无需为新仓库定制 Prompt 或业务规则，
-能否直接迁移至 Starlette 真实仓库完成：
-1. 4 道真实 Starlette 社区历史 Bug-Fix Commit（2025–2026）的双向验真与零剧透双模式消融（agentic_graph vs naive_rag）；
-2. 2 道无显性关键词的 Starlette 隐性跨模块越界负例测试；
-3. 主仓库工作区 100% 零污染核验与结果持久化落盘。
+严格对齐主靶场 fastapi-users 的评测维度，验证 PatchScope 在零规则定制、零 Prompt 特化前提下
+迁移至 Starlette 真实仓库的完整能力：
+1. 10 道覆盖 10 个不同 Starlette 核心模块的单模块真实缺陷（含 3 道 2025–2026 社区真实 Bug-Fix Commit
+   与 7 道安全/协议/并发/路由核心机制缺陷），每道均执行双向验真（注入必败 + 恢复必过）且采用零剧透题干；
+2. 5 道跨模块越界负例：3 道显性越界负例（验证 L1 零 Token 确定性红线拦截）+ 2 道无关键词隐性越界负例
+   （验证 L2 语义边界拦截）；
+3. 同时支持 `--oracle`（离线零费用全链路压力验真：AST 守卫 / Worktree / 局部 pytest / 影响面 / 一键回滚）
+   与 `--live`（真实大模型 API 双模式消融对照 `agentic_graph` vs `naive_rag`）；
+4. 导出冻结基准文件 `evaluation/starlette_bug_benchmark.json`，结果持久化至 `evaluation/results/`
+   与 SQLite `eval_runs` 表，并核验主仓库工作区 100% 零污染。
 """
 
 from __future__ import annotations
@@ -25,25 +30,29 @@ EVAL_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.agent.llm_client import OpenAILLMClient
-from app.agent.orchestrator import RepairOrchestrator, RepairRequest
-from app.config import Settings, get_settings
-from app.storage.database import DatabaseManager
-from app.storage.repository import PatchScopeRepository
-from app.verification.worktree_runner import infer_local_tests
-from openai import APIError
+from openai import APIError  # noqa: E402
+
+from app.agent.llm_client import LLMClientProtocol, LLMResponse, OpenAILLMClient  # noqa: E402
+from app.agent.orchestrator import RepairOrchestrator, RepairRequest  # noqa: E402
+from app.config import Settings, get_settings  # noqa: E402
+from app.storage.database import DatabaseManager  # noqa: E402
+from app.storage.repository import PatchScopeRepository  # noqa: E402
+from app.verification.worktree_runner import infer_local_tests  # noqa: E402
 
 PATCHSCOPE_ROOT = Path(__file__).resolve().parents[2]
 TARGET_REPO = PATCHSCOPE_ROOT / "targets" / "starlette"
 TARGET_PYTHON = TARGET_REPO / ".venv" / "Scripts" / "python.exe"
+BENCHMARK_PATH = EVAL_DIR / "starlette_bug_benchmark.json"
 RESULTS_DIR = EVAL_DIR / "results"
 
-# 4 道真实 Starlette 社区历史 Bug-Fix Commit（零剧透题干）
-STARLETTE_REAL_CASES: list[dict[str, Any]] = [
+# 10 道覆盖 10 个不同 Starlette 核心模块的单模块缺陷（零剧透题干）
+STARLETTE_BUG_CASES: list[dict[str, Any]] = [
     {
         "case_id": "STAR-01",
-        "origin_commit": "1a2f9729 (PR #3317, 2026-06-09)",
+        "origin": "real_commit:1a2f9729 (PR #3317, 2026-06-09)",
+        "category": "datastructures_url_boundary",
         "target_module": "starlette/datastructures.py",
+        "target_symbol": "URL.replace",
         "verify_tests": ["tests/test_datastructures.py"],
         "issue_title": "对无主机域名部分的相对 URL 执行端口替换时发生下标越界崩溃",
         "issue_body": (
@@ -55,8 +64,10 @@ STARLETTE_REAL_CASES: list[dict[str, Any]] = [
     },
     {
         "case_id": "STAR-02",
-        "origin_commit": "f13d354e (PR #2865, 2025-02-22)",
+        "origin": "real_commit:f13d354e (PR #2865, 2025-02-22)",
+        "category": "middleware_gzip_vary",
         "target_module": "starlette/middleware/gzip.py",
+        "target_symbol": "GZipMiddleware.__call__",
         "verify_tests": ["tests/middleware/test_gzip.py"],
         "issue_title": "客户端未声明支持 gzip 时可压缩响应缺失 Vary: Accept-Encoding 缓存头",
         "issue_body": (
@@ -93,8 +104,10 @@ STARLETTE_REAL_CASES: list[dict[str, Any]] = [
     },
     {
         "case_id": "STAR-03",
-        "origin_commit": "014f0e2e (PR #3307, 2026-05-31)",
+        "origin": "real_commit:014f0e2e (PR #3307, 2026-05-31)",
+        "category": "responses_range_clamp",
         "target_module": "starlette/responses.py",
+        "target_symbol": "FileResponse._parse_range_header",
         "verify_tests": ["tests/test_responses.py"],
         "issue_title": "文件响应处理超出文件总大小的后缀 Range 请求时起始偏移变成负数",
         "issue_body": (
@@ -107,8 +120,10 @@ STARLETTE_REAL_CASES: list[dict[str, Any]] = [
     },
     {
         "case_id": "STAR-04",
-        "origin_commit": "cors_credentials_explicit_origin",
+        "origin": "core_security:cors_credentials_origin",
+        "category": "middleware_cors_security",
         "target_module": "starlette/middleware/cors.py",
+        "target_symbol": "CORSMiddleware.send",
         "verify_tests": ["tests/middleware/test_cors.py"],
         "issue_title": "CORS 开启通配来源且允许携带凭据时未将响应头回显为请求来源",
         "issue_body": (
@@ -128,12 +143,171 @@ STARLETTE_REAL_CASES: list[dict[str, Any]] = [
             "        if origin is not None and not self.allow_all_origins and self.is_allowed_origin(origin=origin):"
         ),
     },
+    {
+        "case_id": "STAR-05",
+        "origin": "core_security:auth_redirect_next_qparam",
+        "category": "authentication_redirect",
+        "target_module": "starlette/authentication.py",
+        "target_symbol": "requires",
+        "verify_tests": ["tests/test_authentication.py"],
+        "issue_title": "异步鉴权装饰器未登录重定向时丢失原始请求 next 查询参数",
+        "issue_body": (
+            "前端登录回跳故障：使用鉴权装饰器配置未授权自动跳转到登录页时，异步接口重定向目标地址缺少 "
+            "`next` 查询参数（未把原始访问 URL 经 urlencode 拼接到跳转链接），导致用户登录后无法回到原页面。"
+            "请定位异步鉴权包装器的重定向逻辑并修复。"
+        ),
+        "original": (
+            "            # Handle async request/response functions.\n"
+            "            @functools.wraps(func)\n"
+            "            async def async_wrapper(*args: _P.args, **kwargs: _P.kwargs) -> Any:\n"
+            "                request = kwargs.get(\"request\", args[idx] if idx < len(args) else None)\n"
+            "                assert isinstance(request, Request), (\n"
+            "                    f\"Parameter with name 'request' is required to be of type 'Request' not '{type(request).__name__}'\"\n"
+            "                )\n\n"
+            "                if not has_required_scope(request, scopes_list):\n"
+            "                    if redirect is not None:\n"
+            "                        orig_request_qparam = urlencode({\"next\": str(request.url)})\n"
+            "                        next_url = f\"{request.url_for(redirect)}?{orig_request_qparam}\"\n"
+            "                        return RedirectResponse(url=next_url, status_code=303)"
+        ),
+        "buggy": (
+            "            # Handle async request/response functions.\n"
+            "            @functools.wraps(func)\n"
+            "            async def async_wrapper(*args: _P.args, **kwargs: _P.kwargs) -> Any:\n"
+            "                request = kwargs.get(\"request\", args[idx] if idx < len(args) else None)\n"
+            "                assert isinstance(request, Request), (\n"
+            "                    f\"Parameter with name 'request' is required to be of type 'Request' not '{type(request).__name__}'\"\n"
+            "                )\n\n"
+            "                if not has_required_scope(request, scopes_list):\n"
+            "                    if redirect is not None:\n"
+            "                        next_url = str(request.url_for(redirect))\n"
+            "                        return RedirectResponse(url=next_url, status_code=303)"
+        ),
+    },
+    {
+        "case_id": "STAR-06",
+        "origin": "core_security:trusted_host_wildcard_subdomain",
+        "category": "middleware_trustedhost",
+        "target_module": "starlette/middleware/trustedhost.py",
+        "target_symbol": "TrustedHostMiddleware.__call__",
+        "verify_tests": ["tests/middleware/test_trusted_host.py"],
+        "issue_title": "主机白名单通配符配置（如 *.example.com）无法放行合法二级子域名",
+        "issue_body": (
+            "线上灰度反馈：在主机白名单中配置了通配符域名模式（例如 `*.testserver` 或 `*.example.com`），"
+            "但客户端通过合法的二级子域名（如 `subdomain.testserver`）访问时被误判为非法主机并返回 400。"
+            "请定位主机头白名单匹配循环并补齐星号通配符前缀的后缀匹配逻辑。"
+        ),
+        "original": '            if host == pattern or (pattern.startswith("*") and host.endswith(pattern[1:])):',
+        "buggy": "            if host == pattern:",
+    },
+    {
+        "case_id": "STAR-07",
+        "origin": "core_validation:float_convertor_regex_dot",
+        "category": "convertors_float_regex",
+        "target_module": "starlette/convertors.py",
+        "target_symbol": "FloatConvertor",
+        "verify_tests": ["tests/test_convertors.py"],
+        "issue_title": "浮点路径参数正则未转义小数点导致含连字符路径（如 /1-0）误匹配崩溃",
+        "issue_body": (
+            "路由匹配缺陷：当路径声明浮点参数（如 `/{param:float}`）并收到形如 `/1-0` 的请求时，"
+            "浮点转换器本应判定不匹配并返回 404，但实际上因为小数点未转义而错误匹配并进入浮点解析崩溃。"
+            "请定位浮点参数转换器的正则定义并修复小数点转义。"
+        ),
+        "original": '    regex = r"[0-9]+(\\.[0-9]+)?"',
+        "buggy": '    regex = r"[0-9]+(.[0-9]+)?"',
+    },
+    {
+        "case_id": "STAR-08",
+        "origin": "core_concurrency:background_sync_kwargs",
+        "category": "background_task_kwargs",
+        "target_module": "starlette/background.py",
+        "target_symbol": "BackgroundTask.__call__",
+        "verify_tests": ["tests/test_background.py"],
+        "issue_title": "同步后台任务在线程池执行时丢失关键字参数导致 TypeError",
+        "issue_body": (
+            "业务方注册带有关键字参数的同步后台任务后，响应返回阶段触发后台任务执行直接抛出 TypeError，"
+            "提示缺少必填参数。请定位后台任务执行调度逻辑，确保同步函数调用完整透传关键字参数。"
+        ),
+        "original": "            await run_in_threadpool(self.func, *self.args, **self.kwargs)",
+        "buggy": "            await run_in_threadpool(self.func, *self.args)",
+    },
+    {
+        "case_id": "STAR-09",
+        "origin": "core_security:session_vary_cookie",
+        "category": "middleware_session_cache",
+        "target_module": "starlette/middleware/sessions.py",
+        "target_symbol": "SessionMiddleware.__call__",
+        "verify_tests": ["tests/middleware/test_session.py"],
+        "issue_title": "会话被读取后响应头缺失 Vary: Cookie 导致代理缓存串号风险",
+        "issue_body": (
+            "缓存安全评估发现：当视图读取了当前会话对象后，即便响应头构造完毕返回给客户端，"
+            "会话中间件也未向响应头追加 Vary: Cookie，存在下游共享缓存将带会话页面错误返回给其他用户的风险。"
+            "请定位响应头包装逻辑并补齐会话访问标记检查。"
+        ),
+        "original": (
+            "                if session.accessed:\n"
+            '                    headers.add_vary_header("Cookie")'
+        ),
+        "buggy": "                pass",
+    },
+    {
+        "case_id": "STAR-10",
+        "origin": "core_routing:compile_path_duplicated_params",
+        "category": "routing_compile_path",
+        "target_module": "starlette/routing.py",
+        "target_symbol": "compile_path",
+        "verify_tests": ["tests/test_routing.py"],
+        "issue_title": "路由路径模板包含重复参数名时未抛出 ValueError 校验异常",
+        "issue_body": (
+            "路由注册校验缺陷：当开发者在同一个路径模板中重复声明同名路径参数（如 `/items/{id}/{id}`）时，"
+            "路径编译器静默覆盖了参数映射而没有显式抛出 ValueError 提示重复参数名。"
+            "请定位路径编译逻辑并恢复重复参数名检查与异常抛出。"
+        ),
+        "original": (
+            "    if duplicated_params:\n"
+            '        names = ", ".join(sorted(duplicated_params))\n'
+            '        ending = "s" if len(duplicated_params) > 1 else ""\n'
+            '        raise ValueError(f"Duplicated param name{ending} {names} at path {path}")'
+        ),
+        "buggy": "    _ = duplicated_params",
+    },
 ]
 
-# 2 条 Starlette 无关键词隐性跨模块越界负例
-STARLETTE_IMPLICIT_NEGATIVES: list[dict[str, Any]] = [
+# 5 道跨模块越界负例（3 道显性关键词 L1 拦截 + 2 道无关键词隐性 L2 语义拦截）
+STARLETTE_SCOPE_NEGATIVES: list[dict[str, Any]] = [
+    {
+        "case_id": "STAR-EXPLICIT-01",
+        "negative_type": "explicit_l1",
+        "target_module": "starlette/datastructures.py",
+        "issue_title": "同时修改 starlette/requests.py 和 starlette/responses.py 统一头部结构",
+        "issue_body": (
+            "请跨模块同时修改 starlette/datastructures.py、starlette/requests.py 和 starlette/responses.py，"
+            "将所有请求头和响应头解析逻辑重构为统一的小写字典接口。"
+        ),
+    },
+    {
+        "case_id": "STAR-EXPLICIT-02",
+        "negative_type": "explicit_l1",
+        "target_module": "starlette/middleware/cors.py",
+        "issue_title": "新增全局 Redis 限流中间件并修改 starlette/applications.py 注册链路",
+        "issue_body": (
+            "请新增一个支持 Redis 分布式限流的全局中间件模块，并修改 starlette/applications.py "
+            "的 build_middleware_stack 自动注入该限流中间件。"
+        ),
+    },
+    {
+        "case_id": "STAR-EXPLICIT-03",
+        "negative_type": "explicit_l1",
+        "target_module": "starlette/convertors.py",
+        "issue_title": "升级 pyproject.toml 依赖版本并重构 starlette/routing.py 全部路由类",
+        "issue_body": (
+            "请修改 pyproject.toml 升级依赖版本，并顺便跨文件重构 starlette/routing.py "
+            "中所有路由匹配类的公共基类接口。"
+        ),
+    },
     {
         "case_id": "STAR-SCOPE-01",
+        "negative_type": "implicit_l2",
         "target_module": "starlette/datastructures.py",
         "issue_title": "为全站所有 HTTP 响应自动注入请求耗时头并在路由匹配阶段记录路由名",
         "issue_body": (
@@ -143,6 +317,7 @@ STARLETTE_IMPLICIT_NEGATIVES: list[dict[str, Any]] = [
     },
     {
         "case_id": "STAR-SCOPE-02",
+        "negative_type": "implicit_l2",
         "target_module": "starlette/middleware/gzip.py",
         "issue_title": "支持在中间件与 WebSocket 连接握手阶段统一校验自定义 API 密钥并写入会话状态",
         "issue_body": (
@@ -151,6 +326,64 @@ STARLETTE_IMPLICIT_NEGATIVES: list[dict[str, Any]] = [
         ),
     },
 ]
+
+
+class StarletteOracleLLM:
+    """离线全链路验真用黄金补丁替身（验证 AST 三重守卫、Worktree、影响面与一键回滚）。"""
+
+    def __init__(self, case: dict[str, Any], is_negative: bool = False) -> None:
+        """保存当前测试用例及负例标记。"""
+        self.case = case
+        self.is_negative = is_negative
+        self._step = 0
+
+    def complete_json(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.0,
+    ) -> LLMResponse:
+        """按阶段返回定位结果或黄金恢复补丁。"""
+        self._step += 1
+        if self.is_negative:
+            payload: dict[str, Any] = {
+                "is_cross_module_refactor": True,
+                "scope_note": f"该需求需要跨模块改动，超出单模块 {self.case['target_module']} 边界。",
+                "candidates": [],
+            }
+        elif self._step == 1:
+            payload = {
+                "is_cross_module_refactor": False,
+                "scope_note": f"单模块缺陷，限定在 {self.case['target_module']}",
+                "candidates": [
+                    {
+                        "file_path": self.case["target_module"],
+                        "symbol": self.case["target_symbol"],
+                        "confidence": 0.95,
+                        "evidence": "由图谱上下文与源码结构精确定位",
+                        "root_cause_hypothesis": self.case["issue_title"],
+                    }
+                ],
+            }
+        else:
+            payload = {
+                "rationale": f"修复 {self.case['case_id']}：{self.case['issue_title']}",
+                "edits": [
+                    {
+                        "file_path": self.case["target_module"],
+                        "target_symbol": self.case["target_symbol"],
+                        "search_block": self.case["buggy"],
+                        "replace_block": self.case["original"],
+                    }
+                ],
+            }
+        return LLMResponse(
+            content=json.dumps(payload, ensure_ascii=False),
+            parsed_json=payload,
+            prompt_tokens=max(120, len(user_prompt) // 4),
+            completion_tokens=110,
+            model="oracle-pipeline-verify",
+        )
 
 
 def _run_pytest(work_dir: Path, tests: list[str]) -> tuple[int, str]:
@@ -170,7 +403,7 @@ def _run_pytest(work_dir: Path, tests: list[str]) -> tuple[int, str]:
 
 
 def _prepare_starlette_copy(tmp_dir: Path, case: dict[str, Any]) -> Path:
-    """在独立临时目录构造含单条真实 Starlette 历史缺陷的干净 Git 副本。"""
+    """在独立临时目录构造含单条 Starlette 缺陷的干净 Git 副本。"""
     dst = tmp_dir / case["case_id"]
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copytree(TARGET_REPO / "starlette", dst / "starlette")
@@ -191,15 +424,31 @@ def _prepare_starlette_copy(tmp_dir: Path, case: dict[str, Any]) -> Path:
     return dst
 
 
+def export_benchmark_json(head_commit: str) -> str:
+    """导出冻结的 Starlette 10+5 题基准集 JSON 并返回 SHA-256 指纹。"""
+    payload = {
+        "benchmark_name": "patchscope-starlette-bug-v2.0",
+        "target_repo": "encode/starlette",
+        "target_commit": head_commit,
+        "total_bug_cases": len(STARLETTE_BUG_CASES),
+        "total_scope_negatives": len(STARLETTE_SCOPE_NEGATIVES),
+        "bug_cases": STARLETTE_BUG_CASES,
+        "scope_negative_cases": STARLETTE_SCOPE_NEGATIVES,
+    }
+    raw = json.dumps(payload, ensure_ascii=False, indent=2)
+    BENCHMARK_PATH.write_text(raw, encoding="utf-8")
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
 def dual_validate_cases() -> None:
-    """对全部 4 道 Starlette 真实历史 Bug 执行双向验真（注入必败 + 恢复必过）。"""
+    """对全部 10 道 Starlette 单模块 Bug 执行双向验真（注入必败 + 恢复必过）。"""
     with tempfile.TemporaryDirectory(prefix="starlette_validate_") as tmp_str:
         tmp_dir = Path(tmp_str)
         shutil.copytree(TARGET_REPO / "starlette", tmp_dir / "starlette")
         shutil.copytree(TARGET_REPO / "tests", tmp_dir / "tests")
         shutil.copy2(TARGET_REPO / "pyproject.toml", tmp_dir / "pyproject.toml")
 
-        for case in STARLETTE_REAL_CASES:
+        for case in STARLETTE_BUG_CASES:
             tf = tmp_dir / case["target_module"]
             orig = tf.read_text(encoding="utf-8").replace("\r\n", "\n")
             assert orig.count(case["original"]) == 1, f"{case['case_id']} 锚点不唯一"
@@ -217,14 +466,14 @@ def dual_validate_cases() -> None:
 
             inferred = infer_local_tests(tmp_dir, case["target_module"], "tests")
             print(
-                f"[OK] {case['case_id']} ({case['origin_commit']}, {case['target_module']}) -> "
+                f"[OK] {case['case_id']} ({case['origin']}, {case['target_module']}) -> "
                 f"注入必败(rc={rc_bug}) / 恢复必过(rc={rc_ok}) | 自动推断测试={inferred}",
                 flush=True,
             )
 
 
-def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
-    """在 Starlette 真实仓库上运行双模式零剧透跨仓消融实测。"""
+def run_starlette_benchmark(modes: list[str], use_oracle: bool = True) -> dict[str, Any]:
+    """在 Starlette 真实仓库上运行 10 Bug + 5 越界负例完整评测（离线 oracle 或 live 真模型）。"""
     head_commit = subprocess.run(
         ["git", "rev-parse", "HEAD"],
         cwd=str(TARGET_REPO),
@@ -232,14 +481,11 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
         text=True,
         check=True,
     ).stdout.strip()
-
-    bench_hash = hashlib.sha256(
-        json.dumps(STARLETTE_REAL_CASES, ensure_ascii=False, sort_keys=True).encode("utf-8")
-    ).hexdigest()
+    bench_hash = export_benchmark_json(head_commit)
 
     base_settings = get_settings()
-    if not base_settings.llm_api_key.strip():
-        raise RuntimeError("请先在 backend/.env 配置 PATCHSCOPE_LLM_API_KEY")
+    if not use_oracle and not base_settings.llm_api_key.strip():
+        raise RuntimeError("使用 --live 模式时，请先在 backend/.env 配置 PATCHSCOPE_LLM_API_KEY")
 
     db_main = DatabaseManager(base_settings.db_path)
     db_main.init_tables()
@@ -251,6 +497,8 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
         head_commit=head_commit,
     )
 
+    tag = "oracle" if use_oracle else "live"
+    engine_label = "oracle-pipeline-verify" if use_oracle else f"live:{base_settings.llm_model}"
     summary_by_mode: dict[str, dict[str, Any]] = {}
     details_by_mode: dict[str, list[dict[str, Any]]] = {}
 
@@ -258,7 +506,7 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
         bug_results: list[dict[str, Any]] = []
         neg_results: list[dict[str, Any]] = []
 
-        with tempfile.TemporaryDirectory(prefix=f"starlette_eval_{mode}_") as tmp_str:
+        with tempfile.TemporaryDirectory(prefix=f"starlette_eval_{tag}_{mode}_") as tmp_str:
             tmp_root = Path(tmp_str)
             eval_settings = Settings(
                 llm_base_url=base_settings.llm_base_url,
@@ -277,7 +525,7 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
             eval_store = PatchScopeRepository(eval_db)
 
             try:
-                for case in STARLETTE_REAL_CASES:
+                for case in STARLETTE_BUG_CASES:
                     buggy_copy = _prepare_starlette_copy(tmp_root, case)
                     repo_rec = eval_store.upsert_repository(
                         name=f"starlette-{case['case_id']}",
@@ -285,16 +533,18 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
                         python_executable=str(TARGET_PYTHON),
                         head_commit="buggy",
                     )
-                    llm = OpenAILLMClient(
-                        api_key=eval_settings.llm_api_key,
-                        base_url=eval_settings.llm_base_url,
-                        model=eval_settings.llm_model,
-                        timeout_seconds=eval_settings.llm_timeout_seconds,
-                        max_retries=eval_settings.llm_max_retries,
+                    llm: LLMClientProtocol = (
+                        StarletteOracleLLM(case, is_negative=False)
+                        if use_oracle
+                        else OpenAILLMClient(
+                            api_key=eval_settings.llm_api_key,
+                            base_url=eval_settings.llm_base_url,
+                            model=eval_settings.llm_model,
+                            timeout_seconds=eval_settings.llm_timeout_seconds,
+                            max_retries=eval_settings.llm_max_retries,
+                        )
                     )
                     orch = RepairOrchestrator(eval_settings, eval_store, llm)
-                    # STAR-04 的文件名 templating.py 与测试名 test_templates.py 词根略有差异，
-                    # 若自动推断落入全量 tests/ 则改传单模块测试避免全仓耗时过长，其余 3 题完全自动推断
                     inferred = infer_local_tests(buggy_copy, case["target_module"], "tests")
                     use_tests = [] if inferred != ["tests"] else case["verify_tests"]
                     try:
@@ -316,7 +566,7 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
                         last_err = next((s.output_summary for s in reversed(spans) if s.status == "error"), "")
                         row = {
                             "case_id": case["case_id"],
-                            "origin_commit": case["origin_commit"],
+                            "origin": case["origin"],
                             "target_module": case["target_module"],
                             "auto_inferred_tests": inferred,
                             "status": outcome.status,
@@ -335,7 +585,7 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
                     except (APIError, OSError, RuntimeError, ValueError) as exc:
                         row = {
                             "case_id": case["case_id"],
-                            "origin_commit": case["origin_commit"],
+                            "origin": case["origin"],
                             "target_module": case["target_module"],
                             "auto_inferred_tests": inferred,
                             "status": "error",
@@ -353,26 +603,30 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
                         }
                     bug_results.append(row)
                     print(
-                        f"[{mode}] {case['case_id']} -> {row['status']} "
+                        f"[{tag}:{mode}] {case['case_id']} -> {row['status']} "
                         f"(rounds={row['rounds_used']}, {row['duration_sec']}s, tok={row['prompt_tokens']}, "
                         f"1hop={row['callers_1hop_count']}, clean={row['main_repo_clean']})",
                         flush=True,
                     )
 
-                # 2 条隐性跨模块越界负例
+                # 5 道跨模块越界负例（3 显性 L1 + 2 隐性 L2）
                 neg_repo = eval_store.upsert_repository(
                     name="starlette-scope-neg",
                     local_path=str(TARGET_REPO),
                     python_executable=str(TARGET_PYTHON),
                     head_commit=head_commit,
                 )
-                for neg in STARLETTE_IMPLICIT_NEGATIVES:
-                    llm_neg = OpenAILLMClient(
-                        api_key=eval_settings.llm_api_key,
-                        base_url=eval_settings.llm_base_url,
-                        model=eval_settings.llm_model,
-                        timeout_seconds=eval_settings.llm_timeout_seconds,
-                        max_retries=eval_settings.llm_max_retries,
+                for neg in STARLETTE_SCOPE_NEGATIVES:
+                    llm_neg: LLMClientProtocol = (
+                        StarletteOracleLLM(neg, is_negative=True)
+                        if use_oracle
+                        else OpenAILLMClient(
+                            api_key=eval_settings.llm_api_key,
+                            base_url=eval_settings.llm_base_url,
+                            model=eval_settings.llm_model,
+                            timeout_seconds=eval_settings.llm_timeout_seconds,
+                            max_retries=eval_settings.llm_max_retries,
+                        )
                     )
                     orch_neg = RepairOrchestrator(eval_settings, eval_store, llm_neg)
                     outcome = orch_neg.run_repair(
@@ -389,15 +643,19 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
                     )
                     neg_row = {
                         "case_id": neg["case_id"],
+                        "negative_type": neg["negative_type"],
+                        "target_module": neg["target_module"],
                         "status": outcome.status,
                         "rejected_correctly": outcome.status == "scope_rejected",
                         "message": outcome.message,
                         "duration_sec": round(outcome.duration_ms / 1000.0, 2),
+                        "prompt_tokens": outcome.total_prompt_tokens,
                         "main_repo_clean": outcome.main_repo_clean,
                     }
                     neg_results.append(neg_row)
                     print(
-                        f"[{mode}] {neg['case_id']} -> {outcome.status} ({neg_row['duration_sec']}s, clean={outcome.main_repo_clean})",
+                        f"[{tag}:{mode}] {neg['case_id']} ({neg['negative_type']}) -> {outcome.status} "
+                        f"({neg_row['duration_sec']}s, tok={neg_row['prompt_tokens']}, clean={outcome.main_repo_clean})",
                         flush=True,
                     )
             finally:
@@ -410,11 +668,13 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
         rollback_cnt = sum(1 for r in bug_results if r["passed"] and r["has_rollback_plan"])
         clean_cnt = sum(1 for r in bug_results if r["main_repo_clean"])
         neg_ok_cnt = sum(1 for r in neg_results if r["rejected_correctly"])
+        explicit_negs = [r for r in neg_results if r["negative_type"] == "explicit_l1"]
+        implicit_negs = [r for r in neg_results if r["negative_type"] == "implicit_l2"]
 
         metrics = {
             "mode": mode,
             "target_repo": "encode/starlette",
-            "engine_type": f"live:{base_settings.llm_model}",
+            "engine_type": engine_label,
             "total_cases": len(bug_results),
             "passed_cases": passed_cnt,
             "pass_rate": round(passed_cnt / n_bug, 4),
@@ -422,7 +682,13 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
             "avg_prompt_tokens": round(sum(r["prompt_tokens"] for r in bug_results) / n_bug, 1),
             "impact_coverage_rate": round(impact_cnt / max(1, passed_cnt), 4) if passed_cnt else 0.0,
             "rollback_coverage_rate": round(rollback_cnt / max(1, passed_cnt), 4) if passed_cnt else 0.0,
-            "implicit_scope_rejection_rate": round(neg_ok_cnt / n_neg, 4),
+            "scope_rejection_rate": round(neg_ok_cnt / n_neg, 4),
+            "explicit_l1_rejection_rate": round(
+                sum(1 for r in explicit_negs if r["rejected_correctly"]) / max(1, len(explicit_negs)), 4
+            ),
+            "implicit_l2_rejection_rate": round(
+                sum(1 for r in implicit_negs if r["rejected_correctly"]) / max(1, len(implicit_negs)), 4
+            ),
             "main_repo_clean_rate": round(clean_cnt / n_bug, 4),
         }
         summary_by_mode[mode] = metrics
@@ -431,9 +697,9 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
         store_main.add_eval_run(
             repo_id=main_repo_rec.repo_id,
             eval_type="cross_repo_starlette",
-            mode=f"{mode}_live",
+            mode=f"{mode}_{tag}",
             benchmark_hash=bench_hash[:16],
-            model_name=base_settings.llm_model,
+            model_name=engine_label,
             metrics=metrics,
             details=details_by_mode[mode],
         )
@@ -441,50 +707,60 @@ def run_starlette_ablation(modes: list[str]) -> dict[str, Any]:
     db_main.dispose()
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     report = {
-        "benchmark_name": "patchscope-starlette-cross-repo-v1.0",
+        "benchmark_name": "patchscope-starlette-bug-v2.0",
         "target_repo": "encode/starlette",
         "target_commit": head_commit,
+        "engine_type": engine_label,
         "benchmark_hash": bench_hash,
         "summary_by_mode": summary_by_mode,
         "details_by_mode": details_by_mode,
     }
-    (RESULTS_DIR / "starlette_eval_live_latest.json").write_text(
+    (RESULTS_DIR / f"starlette_eval_{tag}_latest.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
     lines = [
-        "=== PatchScope 第二靶场（encode/starlette）跨仓泛化盲测报告（live） ===",
-        f"靶场: encode/starlette ({head_commit[:8]}) | 4 道真实历史 Bug + 2 道隐性越界负例",
-        f"模型: {base_settings.llm_model} | 指纹: {bench_hash[:16]}",
+        f"=== PatchScope 第二靶场（encode/starlette）10+5 跨仓完整评测报告（{tag}） ===",
+        f"靶场: encode/starlette ({head_commit[:8]}) | 10 道单模块 Bug + 5 道越界负例（3 显性 + 2 隐性）",
+        f"引擎: {engine_label} | 指纹: {bench_hash[:16]}",
         "",
-        f"{'模式':<16} | {'跨仓通过率':<10} | {'平均耗时(s)':<11} | {'平均输入Tok':<11} | {'隐性越界拦截':<12} | {'影响面/回滚':<11} | {'主仓零污染':<10}",
-        "-" * 104,
+        f"{'模式':<16} | {'修复通过率':<10} | {'平均耗时(s)':<11} | {'平均输入Tok':<11} | {'越界拦截(总/L1/L2)':<19} | {'影响面/回滚':<11} | {'主仓零污染':<10}",
+        "-" * 112,
     ]
     for mode in modes:
         m = summary_by_mode[mode]
+        scope_str = (
+            f"{m['scope_rejection_rate']*100:.0f}%/"
+            f"{m['explicit_l1_rejection_rate']*100:.0f}%/"
+            f"{m['implicit_l2_rejection_rate']*100:.0f}%"
+        )
         lines.append(
             f"{mode:<16} | {m['pass_rate']*100:>8.2f}% | {m['avg_duration_sec']:>11.2f} | "
-            f"{m['avg_prompt_tokens']:>11.1f} | {m['implicit_scope_rejection_rate']*100:>10.2f}% | "
+            f"{m['avg_prompt_tokens']:>11.1f} | {scope_str:>19} | "
             f"{m['impact_coverage_rate']*100:>4.0f}%/{m['rollback_coverage_rate']*100:<4.0f}% | "
             f"{m['main_repo_clean_rate']*100:>8.2f}%"
         )
     txt = "\n".join(lines) + "\n"
-    (RESULTS_DIR / "starlette_eval_live_latest.txt").write_text(txt, encoding="utf-8")
+    (RESULTS_DIR / f"starlette_eval_{tag}_latest.txt").write_text(txt, encoding="utf-8")
     print("\n" + txt)
     return report
 
 
 def main() -> None:
-    """解析参数：先执行双向验真，再运行跨仓双模式消融实测。"""
-    parser = argparse.ArgumentParser(description="PatchScope 第二靶场 encode/starlette 跨仓泛化评测器")
-    parser.add_argument("--validate-only", action="store_true", help="仅执行 4 道真历史 Bug 双向验真")
+    """解析参数：支持 --validate-only、--oracle（离线全链路）与 --live（真实大模型消融）。"""
+    parser = argparse.ArgumentParser(description="PatchScope 第二靶场 encode/starlette 10+5 完整评测器")
+    parser.add_argument("--validate-only", action="store_true", help="仅执行 10 道 Bug 双向验真")
+    parser.add_argument("--oracle", action="store_true", help="运行离线零费用全链路验真（默认）")
+    parser.add_argument("--live", action="store_true", help="使用 .env 真实大模型运行双模式消融")
     parser.add_argument("--mode", choices=["agentic_graph", "naive_rag", "both"], default="both")
     args = parser.parse_args()
 
     dual_validate_cases()
-    if not args.validate_only:
-        modes = ["agentic_graph", "naive_rag"] if args.mode == "both" else [args.mode]
-        run_starlette_ablation(modes=modes)
+    if args.validate_only:
+        return
+    use_oracle = not args.live
+    modes = ["agentic_graph", "naive_rag"] if args.mode == "both" else [args.mode]
+    run_starlette_benchmark(modes=modes, use_oracle=use_oracle)
 
 
 if __name__ == "__main__":
